@@ -290,7 +290,7 @@
     "claude-setup": {
       "source": {
         "source": "github",
-        "repo": "EduardoBojer98/claude-setup"
+        "repo": "EduardoBojer98/claude-code-toolkit"
       }
     },
     "last30days-skill": {
