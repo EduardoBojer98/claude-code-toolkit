@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "effortLevel": "high",
-  "autoCompactWindow": 150000,
+  "autoCompactWindow": 400000,
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2"
@@ -107,7 +107,10 @@
       "Read(~/.netrc)",
       "Bash(gh repo delete *)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Agent(council-free)",
+      "Agent(free-worker)",
+      "Read(~/.config/claude-free/token)"
     ]
   },
   "hooks": {
@@ -143,6 +146,17 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -163,6 +177,28 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
       }
     ]
   },
@@ -171,14 +207,14 @@
     "wp-dev-skills@synced": false,
     "wordpress-official-agent-skills@wordpress-official-agent-skills": false,
     "figma@claude-plugins-official": false,
-    "impeccable@impeccable": true,
     "taste-skill@taste-skill": true,
     "modern-web-guidance@googlechrome": true,
     "ponytail@ponytail": true,
     "playwright@claude-plugins-official": true,
     "session-dashboard@claude-setup": false,
     "gsap-skills@gsap-skills": false,
-    "cowork-plugin-management@synced": false
+    "cowork-plugin-management@synced": false,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true
   },
   "skillOverrides": {
     "morning": "off",
@@ -204,5 +240,69 @@
     "improve-animations": "name-only",
     "review-animations": "name-only",
     "emil-design-eng": "name-only"
+  },
+  "advisorModel": "opus",
+  "theme": "dark",
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "gsap-skills": {
+      "source": {
+        "source": "github",
+        "repo": "greensock/gsap-skills"
+      }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "github",
+        "repo": "leonxlnx/taste-skill"
+      }
+    },
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": {
+        "source": "github",
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+      }
+    },
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      }
+    },
+    "wordpress-official-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "mralaminahamed/wordpress-official-agent-skills"
+      }
+    },
+    "claude-setup": {
+      "source": {
+        "source": "github",
+        "repo": "EduardoBojer98/claude-setup"
+      }
+    }
+  },
+  "pluginConfigs": {
+    "ponytail@ponytail": {
+      "options": {
+        "ledger": true,
+        "sendNames": false
+      }
+    }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }

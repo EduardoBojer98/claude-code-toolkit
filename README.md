@@ -107,11 +107,7 @@ cd ~/Documents/projects/claude-setup && bash claude-code/install.sh && bash scri
 The installer links everything (edit files in the repo, never in `~/.claude`), merges the settings (your own
 values win), moves anything in the way to `~/.claude/claude-setup-backups/<time>/`, and is safe to re-run.
 
-**Plugins** (install once; Impeccable and Taste Skill are on everywhere and load on design requests; motion stays off until a project turns it on)
-
-```bash
-claude plugin marketplace add pbakaus/impeccable && claude plugin install impeccable@impeccable --scope user && npx impeccable telemetry off
-```
+**Plugins** (install once; Taste Skill is on everywhere and loads on design requests; motion stays off until a project turns it on)
 
 ```bash
 claude plugin marketplace add leonxlnx/taste-skill && claude plugin install taste-skill@taste-skill --scope user
@@ -121,6 +117,26 @@ Modern Web Guidance (Chrome team): web platform + Baseline guides, fetched on de
 
 ```bash
 claude plugin marketplace add GoogleChrome/modern-web-guidance && claude plugin install modern-web-guidance@googlechrome --scope user
+```
+
+UI UX Pro Max: searchable styles, palettes, font pairings and UX rules; brand, banner and slide skills. On everywhere.
+
+```bash
+claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill && claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill --scope user
+```
+
+Impeccable (standalone, not the plugin): skill in `~/.claude/skills/impeccable`, 5 `impeccable-*` agents in
+`~/.claude/agents`. On everywhere. Its design-check hooks are in the settings template and do nothing until this is installed.
+
+```bash
+npx impeccable install && npx impeccable telemetry off
+```
+
+HyperFrames (HeyGen, HTML rendered to video): `hyperframes`, `hyperframes-cli`, `hyperframes-registry`,
+`media-use`, `reverse-any-video`, `style-sampling`.
+
+```bash
+npx skills@latest add heygen-com/hyperframes --skill hyperframes --skill hyperframes-cli --skill hyperframes-registry --skill media-use --skill reverse-any-video --skill style-sampling
 ```
 
 Animation skills (Emil Kowalski, MIT, plain SKILL.md, no scripts): `animate`, `choreograph`, `animation-performance`,
@@ -143,8 +159,12 @@ claude mcp add --scope user --transport stdio shopify-dev-mcp -- npx -y @shopify
 ```
 
 In a Claude Code session: `/plugin install session-dashboard --marketplace EduardoBojer98/claude-code-toolkit`.
-Optional: ponytail (`/plugin marketplace add DietrichGebert/ponytail`).
-Synced from claude.ai automatically: Playwright, WordPress Dev Skills, searchfit-seo, caveman, Context7.
+```bash
+claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope user
+```
+
+The settings template lists every marketplace above (`extraKnownMarketplaces`), so `/plugin` finds them on a new machine.
+Synced from claude.ai automatically: Playwright, WordPress Dev Skills, searchfit-seo, caveman, Context7, Frontend Design.
 
 **Docker + Lando** (WordPress sites; log out and in after the second command)
 
@@ -281,7 +301,9 @@ and one run reported a fix it never made. A direct `local-llm` call answers in ~
 
 **`claude-free` (parked):** Claude Code on an Ollama Cloud model through the local Ollama. Signed in on
 2026-11-26, but the free plan refused all 17 cloud models tried ("Add usage credits"), so it is off and
-nothing routes to it. `/council --free` and `free-worker` use it too. It fails fast with the reason:
+nothing routes to it. `/council --free` and `free-worker` use it too; both agents are hidden by
+`Agent(council-free)` / `Agent(free-worker)` in `permissions.deny` until there are credits (remove those two
+rules from the template and `~/.claude/settings.json` to turn them back on). It fails fast with the reason:
 
 ```bash
 claude-free -p "Reply OK"
@@ -312,7 +334,7 @@ the container (data stays in the `open-webui` volume). `ollama ps` shows what is
 
 - **Long sessions are the main cost.** Every turn re-sends the whole conversation: a fresh session starts at
   ~29k tokens, but audited 2026-11-26 the median turn re-sent 172k, and 78% of all tokens came from turns
-  above 150k. So auto-compact starts at **150k** (`autoCompactWindow`), and Claude tells you once when an
+  above 150k. Auto-compact starts at **400k** (`autoCompactWindow`, raised for bigger tasks), and Claude tells you once when an
   unrelated task would be cheaper after `/clear`.
 - Rarely used skills are hidden (`skillOverrides` in the settings template), the 6 animation skills included
   (they still run by name, e.g. `/animate`); tool groups are per project (§2).

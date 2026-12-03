@@ -25,7 +25,7 @@ check_link() {  # $1 target, $2 expected source
 check_link "$DEST/CLAUDE.md" "$REPO/claude-code/CLAUDE.md"
 for f in "$REPO"/claude-code/agents/*.md; do check_link "$DEST/agents/$(basename "$f")" "$f"; done
 check_link "$DEST/hooks/claude-setup" "$REPO/claude-code/hooks"
-check_link "$DEST/skills/debug" "$REPO/claude-code/skills/debug"
+for s in debug council po local-models; do check_link "$DEST/skills/$s" "$REPO/claude-code/skills/$s"; done
 check_link "$DEST/skills/web-dev-standards" "$REPO/skills/web-dev-standards"
 for b in security-scan claude-free local-llm local-llm-bench; do
   [[ "$(readlink "$HOME/.local/bin/$b")" == "$REPO/claude-code/bin/$b" ]] && ok "~/.local/bin/$b" || bad "~/.local/bin/$b (run: bash claude-code/install.sh)"

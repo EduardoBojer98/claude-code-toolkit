@@ -55,6 +55,8 @@ class ConfigFiles(unittest.TestCase):
         for event, groups in s["hooks"].items():
             for g in groups:
                 for h in g["hooks"]:
+                    if not h["command"].startswith("~/.claude/hooks/claude-setup/"):
+                        continue  # third-party hook (e.g. impeccable), installed by its own tool
                     script = h["command"].replace("~/.claude/hooks/claude-setup/", "")
                     self.assertTrue((HOOKS / script).is_file(), f"{event}: missing {script}")
 
