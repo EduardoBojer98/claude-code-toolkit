@@ -163,6 +163,13 @@ In a Claude Code session: `/plugin install session-dashboard --marketplace Eduar
 claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope user
 ```
 
+last30days: research a topic across Reddit, HN, X, YouTube, GitHub, Polymarket (last 30 days). On everywhere, used via `/last30days <topic>`.
+On first run say **no** to browser-cookie reading and the Reddit login session; add API keys only for sources you miss.
+
+```bash
+claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill --scope user
+```
+
 The settings template lists every marketplace above (`extraKnownMarketplaces`), so `/plugin` finds them on a new machine.
 Synced from claude.ai automatically: Playwright, WordPress Dev Skills, searchfit-seo, caveman, Context7, Frontend Design.
 
