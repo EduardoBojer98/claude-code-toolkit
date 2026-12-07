@@ -170,6 +170,18 @@ On first run say **no** to browser-cookie reading and the Reddit login session; 
 claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill --scope user
 ```
 
+claude-seo: SEO audits, schema, Core Web Vitals, GEO/AI search (29 skills, 20 agents). Run `/seo setup` once (own Python venv + headless browser), then `/seo audit <url>`.
+
+```bash
+claude plugin marketplace add AgriciDaniel/claude-seo && claude plugin install claude-seo@agricidaniel-claude-seo --scope user
+```
+
+humanizer: rewrite AI-sounding prose so it reads human, via `/humanizer`.
+
+```bash
+claude plugin marketplace add blader/humanizer && claude plugin install humanizer@humanizer --scope user
+```
+
 The settings template lists every marketplace above (`extraKnownMarketplaces`), so `/plugin` finds them on a new machine.
 Synced from claude.ai automatically: Playwright, WordPress Dev Skills, searchfit-seo, caveman, Context7, Frontend Design.
 

@@ -215,7 +215,9 @@
     "gsap-skills@gsap-skills": false,
     "cowork-plugin-management@synced": false,
     "ui-ux-pro-max@ui-ux-pro-max-skill": true,
-    "last30days@last30days-skill": true
+    "last30days@last30days-skill": true,
+    "claude-seo@agricidaniel-claude-seo": true,
+    "humanizer@humanizer": true
   },
   "skillOverrides": {
     "morning": "off",
@@ -297,6 +299,18 @@
       "source": {
         "source": "github",
         "repo": "mvanhorn/last30days-skill"
+      }
+    },
+    "agricidaniel-claude-seo": {
+      "source": {
+        "source": "github",
+        "repo": "AgriciDaniel/claude-seo"
+      }
+    },
+    "humanizer": {
+      "source": {
+        "source": "github",
+        "repo": "blader/humanizer"
       }
     }
   },
