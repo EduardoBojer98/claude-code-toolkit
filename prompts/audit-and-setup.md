@@ -16,16 +16,16 @@ Rules
   a router or proxy.
 - Never type passwords, API keys or tokens into anything, never create accounts: tell me what to sign up for.
 - Ask me before deleting data, force-pushing or changing my claude.ai account. Everything else: decide and note it.
-- Keep replies short (my CLAUDE.md "Replies" rules). Use Explore/test-runner/researcher agents for bulky work.
+- Keep replies short (my CLAUDE.md "Replies" rules). Use Explore/researcher agents and `local-llm` for bulky work.
 
-1. Read first: README.md, BEST-PRACTICES.md, claude-code/CLAUDE.md, claude-code/settings.json, claude-code/agents/,
+1. Read first: README.md, docs/ARCHITECTURE.md (with its context checklist), docs/AUDIT-REPORT.md, claude-code/CLAUDE.md, claude-code/settings.json, claude-code/agents/,
    claude-code/hooks/, claude-code/bin/, skills/web-dev-standards/ (SKILL.md +
-   references), mods/session-dashboard/, claude-ai/SETUP.md, templates/CLAUDE.md.
-2. Machine health: `bash scripts/test.sh`, `bash scripts/doctor.sh`, `claude --version`, `claude plugin list`,
+   references), local/, mods/session-dashboard/, claude-ai/SETUP.md, templates/CLAUDE.md.
+2. Machine health: `claude-setup-test`, `claude-doctor`, `claude --version`, `claude plugin list`,
    `claude mcp list`, `claude -p "/context"`. Fix every failure (re-run `bash claude-code/install.sh` if links drifted).
-   Record per-request context (skills, memory, agents, MCP) and compare with BEST-PRACTICES.md.
+   Record per-request context (skills, memory, agents, MCP) for both modes and compare with docs/ARCHITECTURE.md §1.
 3. Best practices: re-check code.claude.com/docs (memory, skills, subagents, hooks, settings, costs, model-config,
-   prompt-caching) and docs.claude.com skill-authoring guidance for changes since BEST-PRACTICES.md was written.
+   prompt-caching) and docs.claude.com skill-authoring guidance for changes since the checklist in docs/ARCHITECTURE.md was written.
    Update the checklist and apply anything that saves tokens without losing quality. Anything loaded every turn
    must earn its place.
 4. Tools: for each installed plugin, MCP server, skill and CLI (Impeccable, GSAP skills, Playwright, ponytail,
@@ -34,14 +34,13 @@ Rules
    for design, motion, security, WordPress, Shopify, React and business/planning work. Keep rarely used tools off
    globally (per-project profiles in claude-code/enable-plugins.sh).
 5. Ollama (http://127.0.0.1:11434; dashboard Open WebUI at http://127.0.0.1:3000):
-   - `ollama --version`, `ollama ps`, `ollama list`; `claude-free --models`.
-   - `claude-free -p "Reply OK"` answers (if "not signed in", tell me to run `ollama signin`).
-   - Re-check Ollama Cloud: which models the free tier serves, its limits and privacy terms (ollama.com/pricing,
-     docs.ollama.com/cloud). Test the best coding candidates with a real one-file edit in a scratch git repo;
-     set the default in claude-code/bin/claude-free (CLAUDE_FREE_MODEL) to the one that edits correctly.
-   - Local: `printf 'x' | local-llm "Reply OK"` answers; check for a better local model that fits this GPU.
-   - Verify delegation: in a scratch git repo, have a Claude session use the free-worker agent for a one-function
-     edit and check the diff.
+   - `ollama --version`, `ollama ps`, `ollama list`.
+   - `claude-local -p "Reply OK"` (gemma4:e4b) and `claude-local --model qwen -p "Reply OK"` answer.
+   - `/local-models`: check for a better local main agent or digest model that fits this GPU, measured with
+     `claude-bench` (docs/BENCHMARK.md is the baseline).
+   - Local: `printf 'x' | local-llm "Reply OK"` answers.
+   - Escalation: in a scratch git repo, `claude-local -p` an out-of-scope design task writes `.handoff/HANDOFF.md`;
+     `claude-cloud --handoff` picks it up.
 6. Skills: web-dev-standards facts (WordPress, Elementor, ACF, Shopify, nopCommerce, PHP, React, Vite, Tailwind,
    WCAG, Core Web Vitals, CSS Baseline) still current? Bump its Version line for any change. If the skill changed,
    give me the zip command for claude.ai.

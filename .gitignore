@@ -7,3 +7,6 @@ __pycache__/
 
 # Claude Code per-machine permissions
 .claude/settings.local.json
+
+# Benchmark run output (numbers are in docs/BENCHMARK.md)
+bench/results/

@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Health check of the Claude Code setup on THIS machine: tools, links, settings, local mode, Ollama, plugins, MCP
+# and context per request. Read-only. No model calls (`/context` is answered by Claude Code itself), no usage.
+#   claude-doctor            # everything
+#   claude-doctor --quick    # skip the slow /context measurements
+set -uo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+LOCAL="${CLAUDE_LOCAL_CONFIG_DIR:-$HOME/.claude-local}"
+OLLAMA="${OLLAMA_HOST_URL:-http://127.0.0.1:11434}"
+QUICK=0; [[ "${1:-}" == --quick ]] && QUICK=1
+fail=0
+ok()   { printf '  ok    %s\n' "$*"; }
+bad()  { printf '  FAIL  %s\n' "$*"; fail=1; }
+info() { printf '  info  %s\n' "$*"; }
+
+echo "== Tools"
+for t in claude git gh jq python3 node npx curl ollama rg docker lando; do
+  if p="$(command -v "$t")"; then ok "$t ($p)"; else
+    case "$t" in docker|lando|rg|gh) info "$t not found (optional)";; *) bad "$t not found";; esac
+  fi
+done
+command -v claude >/dev/null && info "$(claude --version 2>/dev/null)"
+
+echo "== Cloud config links ($DEST)"
+check_link() {  # $1 target, $2 expected source
+  if [[ -L "$1" && "$(readlink "$1")" == "$2" && -e "$1" ]]; then ok "${1/#$HOME/~}"; else bad "${1/#$HOME/~} (run: bash claude-code/install.sh)"; fi
+}
+check_link "$DEST/CLAUDE.md" "$REPO/claude-code/CLAUDE.md"
+for f in "$REPO"/claude-code/agents/*.md; do check_link "$DEST/agents/$(basename "$f")" "$f"; done
+check_link "$DEST/hooks/claude-setup" "$REPO/claude-code/hooks"
+for s in debug orchestrate local-models; do check_link "$DEST/skills/$s" "$REPO/claude-code/skills/$s"; done
+check_link "$DEST/skills/web-dev-standards" "$REPO/skills/web-dev-standards"
+for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test local-llm security-scan; do
+  check_link "$HOME/.local/bin/$b" "$REPO/claude-code/bin/$b"
+done
+for l in "$DEST"/agents/* "$DEST"/skills/* "$HOME"/.local/bin/* "$LOCAL"/* "$LOCAL"/skills/*; do
+  [[ -L "$l" && ! -e "$l" && "$(readlink "$l")" == "$REPO"/* ]] && bad "stale link ${l/#$HOME/~} (run: bash claude-code/install.sh)"
+done
+for h in "$REPO"/claude-code/hooks/*.sh; do [[ -x "$h" ]] || bad "hook not executable: $h"; done
+
+echo "== Cloud settings"
+if jq empty "$DEST/settings.json" 2>/dev/null; then ok "settings.json is valid JSON"; else bad "settings.json invalid"; fi
+missing="$(python3 - "$REPO/claude-code/settings.json" "$DEST/settings.json" <<'PY'
+import json, sys
+t, c = (json.load(open(p)) for p in sys.argv[1:3])
+out = []
+for k in ("allow", "ask", "deny"):
+    out += [f"permissions.{k}: {r}" for r in t["permissions"][k] if r not in c.get("permissions", {}).get(k, [])]
+for ev, groups in t["hooks"].items():
+    out += [f"hooks.{ev}" for g in groups if g not in c.get("hooks", {}).get(ev, [])]
+out += [f"skillOverrides.{k}" for k in t["skillOverrides"] if k not in c.get("skillOverrides", {})]
+text = json.dumps(c)
+out += [f"leftover from the old layout: {s}" for s in ("council-gate.sh", "po-gate.sh", "Agent(council-free)", "claude-free -p") if s in text]
+print("\n".join(out))
+PY
+)"
+if [[ -z "$missing" ]]; then ok "template rules and hooks present, no leftovers"; else bad "settings differ from the template (re-run installer):"; echo "$missing" | sed 's/^/        /'; fi
+leaked="$(env | cut -d= -f1 | grep -E '^(ANTHROPIC_BASE_URL|ANTHROPIC_AUTH_TOKEN|ANTHROPIC_API_KEY|ANTHROPIC_MODEL|CLAUDE_CONFIG_DIR)$' | tr '\n' ' ')"
+if [[ -n "$leaked" ]]; then info "set in this shell (plain \`claude\` would use them; claude-cloud strips them): $leaked"; else ok "no API overrides in this shell"; fi
+
+echo "== Local mode ($LOCAL)"
+check_link "$LOCAL/CLAUDE.md" "$REPO/local/CLAUDE.md"
+check_link "$LOCAL/settings.json" "$REPO/local/settings.json"
+check_link "$LOCAL/hooks" "$REPO/claude-code/hooks"
+check_link "$LOCAL/skills/handoff" "$REPO/local/skills/handoff"
+check_link "$LOCAL/skills/debug" "$REPO/claude-code/skills/debug"
+if [[ -e "$LOCAL/.credentials.json" ]]; then bad "$LOCAL/.credentials.json exists: a Claude login in the local config (delete it)"; else ok "no Claude login in the local config"; fi
+if curl -fs --max-time 3 "$OLLAMA/api/version" >/dev/null; then
+  ok "Ollama $(curl -fs "$OLLAMA/api/version" | jq -r .version) at $OLLAMA"
+  tags="$(curl -fs --max-time 5 "$OLLAMA/api/tags" | jq -r '.models[].name')"
+  for m in gemma4:e4b qwen3.5:4b; do
+    if grep -qxF "$m" <<<"$tags"; then ok "model $m"; else bad "model $m not pulled (ollama pull $m)"; fi
+    v="$(tr ':/' '--' <<<"$m")-ctx65536"
+    grep -qx "$v\(:latest\)\?" <<<"$tags" && ok "variant $v" || info "variant $v is created on the first claude-local run"
+  done
+else
+  bad "Ollama is not running at $OLLAMA (sudo systemctl start ollama)"
+fi
+
+echo "== Plugins (enabled = true in user settings)"
+jq -r '.enabledPlugins // {} | to_entries[] | "  \(if .value then "on " else "off" end)   \(.key)"' "$DEST/settings.json" 2>/dev/null
+if command -v claude >/dev/null; then
+  claude plugin list 2>/dev/null | grep -B2 -E "Error" | grep -E "❯|Error" | sed 's/^/  FAIL  /' && fail=1
+fi
+
+echo "== MCP servers"
+claude mcp list 2>/dev/null | grep -E "✔|✘|!" | sed -E 's/^/  /'
+
+if [[ $QUICK -eq 0 ]]; then
+  echo "== Context per request (/context, answered locally, no usage)"
+  echo "  cloud:"
+  (cd "$REPO" && timeout 150 claude -p "/context" 2>/dev/null) | grep -E "Tokens:|^\| (Skills|Memory files|Custom agents|System tools|MCP tools) " | sed 's/^/    /'
+  if [[ -f "$LOCAL/settings.json" ]] && command -v claude-local >/dev/null; then
+    echo "  local:"
+    (cd "$REPO" && timeout 150 claude-local -p "/context" 2>/dev/null) | grep -E "Tokens:|^\| (Skills|Memory files|Custom agents|System tools|MCP tools) " | sed 's/^/    /'
+  fi
+fi
+
+echo
+if [[ $fail -eq 0 ]]; then echo "All checks passed."; else echo "Some checks FAILED (see above)."; fi
+exit $fail

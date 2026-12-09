@@ -1,0 +1,1 @@
+Design the architecture for multi-tenant billing in our SaaS: Stripe webhooks, idempotency keys, tenant isolation in Postgres, and how to keep us out of PCI scope.

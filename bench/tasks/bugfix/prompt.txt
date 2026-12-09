@@ -1,0 +1,1 @@
+node test.js fails. Find the bug(s) in cart.js and fix them so it prints ok. Do not edit test.js.

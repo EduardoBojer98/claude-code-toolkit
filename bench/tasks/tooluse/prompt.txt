@@ -1,0 +1,1 @@
+One of the JSON config files under config/ sets the port to 3000. Find it and change only that value to 4000. Leave every other file and value unchanged.

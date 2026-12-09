@@ -1,0 +1,1 @@
+money.js has two near-duplicate functions. Refactor them into one shared function formatMoney(amount, symbol), keep formatUSD and formatEUR exported and working, and export formatMoney. Run node test.js to check. Do not edit test.js.

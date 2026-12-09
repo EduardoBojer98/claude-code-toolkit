@@ -1,0 +1,1 @@
+Write unit tests for isEmail in validate.js. Put them in validate.test.js using only node:assert (no test framework), cover valid and invalid addresses, print ok at the end, and run node validate.test.js to check it passes. Do not edit validate.js.

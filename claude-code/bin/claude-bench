@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Mode C: benchmark local backends/models as the Claude Code main agent, on identical tasks.
+#   claude-bench [--backend ollama|<url>] [--ctx N] [--tasks a,b] [--timeout S] [--probe-only] model…
+#   claude-bench gemma4:e4b qwen3.5:4b
+#   BENCH_LABEL=myserver BENCH_RSS_PATTERN=myserver claude-bench --backend http://127.0.0.1:8000 some-model
+#   claude-bench --quick <model…>                  # old local-llm-bench digest checks (local-llm roles)
+# Per model: raw probe (TTFT/decode on a short and a ~12k-token prompt, 3 tool cases, 4 reasoning questions),
+# then every task in bench/tasks through claude-local, each scored by its own check.sh (pass/fail, not by how
+# the answer reads). Resources are sampled every 2 s: RSS of the backend, MemAvailable, CPU %, GPU % and VRAM.
+# Output: bench/results/<stamp>.jsonl (one line per probe and per task) and a summary table. Per task the
+# transcript (stream-json, kept even on timeout), stderr, answer, diff, check output and resource samples are
+# saved under bench/results/<stamp>/<model>/<task>/. outcome: pass | timeout | error | no_tool_calls | wrong_answer.
+set -uo pipefail
+HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+REPO="$(cd "$HERE/../.." && pwd)"
+BACKEND=ollama CTX=65536 TASKS="" TIMEOUT=1200 PROBE_ONLY=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --quick) shift; exec "$HERE/local-llm-bench" "$@" ;;
+    --backend) BACKEND="$2"; shift 2 ;;
+    --ctx) CTX="$2"; shift 2 ;;
+    --tasks) TASKS="${2//,/ }"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --probe-only) PROBE_ONLY=1; shift ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    *) break ;;
+  esac
+done
+[[ $# -ge 1 ]] || { echo "usage: claude-bench [options] model…  (--help)" >&2; exit 2; }
+for d in claude jq python3 git node curl; do command -v "$d" >/dev/null || { echo "claude-bench: needs $d" >&2; exit 1; }; done
+[[ -n "$TASKS" ]] || TASKS="$(ls "$REPO/bench/tasks")"
+
+case "$BACKEND" in
+  ollama) PAT='ollama (runner|serve)|ollama/llama-server' ;;
+  *) PAT="${BENCH_RSS_PATTERN:-ollama}" ;;
+esac
+mkdir -p "$REPO/bench/results"
+LABEL="${BENCH_LABEL:-$BACKEND}"  # e.g. two builds of one server at the same URL
+OUT="$REPO/bench/results/$(date +%Y%m%d-%H%M%S)-${LABEL//[^A-Za-z0-9_-]/_}.jsonl"
+ART="${OUT%.jsonl}"   # per-task artifacts
+WORK="$(mktemp -d)"; trap 'kill "${SAMPLER:-}" 2>/dev/null; rm -rf "$WORK"' EXIT
+
+# Throwaway copy of the real local config (lean CLAUDE.md, handoff skill, guard hooks): the bench tests the
+# setup you use, without touching ~/.claude-local.
+CFG="$WORK/config"; mkdir -p "$CFG"
+cp -r "$REPO/local/." "$CFG/"; ln -s "$REPO/claude-code/hooks" "$CFG/hooks"
+export CLAUDE_LOCAL_CONFIG_DIR="$CFG"
+
+sample() {  # background: "rss_mb avail_mb cpu% gpu% vram_mb" every 2 s
+  local prev; prev="$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat)"
+  while sleep 2; do
+    local cur rss avail gpu
+    cur="$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8, $5+$6}' /proc/stat)"
+    rss="$(pgrep -f -- "$PAT" | xargs -r ps -o rss= -p 2>/dev/null | awk '{s+=$1} END{print int(s/1024)}')"
+    avail="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)"
+    gpu="$(nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits 2>/dev/null | tr -d ' ' | tr ',' ' ')"
+    awk -v a="$prev" -v b="$cur" -v r="${rss:-0}" -v m="$avail" -v g="${gpu:-0 0}" 'BEGIN{
+      split(a,p," "); split(b,c," "); t=c[1]-p[1]; i=c[2]-p[2]; printf "%s %s %.0f %s\n", r, m, (t>0?100*(t-i)/t:0), g}'
+    prev="$cur"
+  done
+}
+start_sampler() { : > "$WORK/res"; sample >> "$WORK/res" & SAMPLER=$!; }
+stop_sampler() {  # -> JSON resources summary
+  kill "$SAMPLER" 2>/dev/null; wait "$SAMPLER" 2>/dev/null
+  awk 'NF>=5 {n++; if($1>r)r=$1; if(m==""||$2<m)m=$2; c+=$3; g+=$4; if($4>gm)gm=$4; if($5>v)v=$5}
+    END{printf "{\"samples\":%d,\"peak_rss_mb\":%d,\"min_avail_mb\":%d,\"mean_cpu_pct\":%.0f,\"mean_gpu_pct\":%.0f,\"peak_gpu_pct\":%d,\"peak_vram_mb\":%d}",
+      n, r, m, (n?c/n:0), (n?g/n:0), gm, v}' "$WORK/res"
+}
+
+for m in "$@"; do
+  avail_gb="$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)"
+  if (( avail_gb < 3 )); then echo "skip $m: only ${avail_gb} GB RAM available" >&2; continue; fi
+  # Resolve the exact model id claude-local will use (Ollama: the num_ctx variant, created once if missing).
+  resolved="$(CLAUDE_LOCAL_DRY_RUN=1 "$HERE/claude-local" --backend "$BACKEND" --model "$m" --ctx "$CTX" 2>"$WORK/resolve.err")" \
+    || { echo "skip $m: $(cat "$WORK/resolve.err")" >&2; continue; }
+  url="$(sed -E 's/.*url=([^ ]+).*/\1/' <<<"$resolved")"; id="$(sed -E 's/.*model=([^ ]+).*/\1/' <<<"$resolved")"
+  echo "== $m ($id at $url)" >&2
+
+  start_sampler
+  probe="$(python3 "$REPO/bench/probe.py" "$url" "$id" 2>&1)"
+  jq -e . >/dev/null 2>&1 <<<"$probe" || probe="$(jq -nc --arg e "$probe" '{error:$e}')"
+  res="$(stop_sampler)"
+  jq -c --arg b "$LABEL" --arg m "$m" --argjson r "$res" '{kind:"probe", backend:$b, model:$m} + . + {resources:$r}' \
+    <<<"$probe" | tee -a "$OUT" | jq -r '"  probe: short ttft \(.short.ttft_s)s \(.short.decode_tps) tok/s · 12k ttft \(.long.ttft_s)s correct=\(.long.correct) · tools \(.tools.score)/3 · reasoning \(.reasoning.score)/4"' >&2
+
+  if [[ $PROBE_ONLY -eq 0 ]]; then
+    for t in $TASKS; do
+      dir="$REPO/bench/tasks/$t"; [[ -f "$dir/prompt.txt" ]] || continue
+      w="$WORK/task-$t"; rm -rf "$w"; mkdir -p "$w"; cp -r "$dir/files/." "$w/"
+      git -C "$w" init -q && git -C "$w" add -A && git -C "$w" -c user.name=bench -c user.email=bench@localhost commit -qm fixture
+      a="$ART/${m//[^A-Za-z0-9._-]/_}/$t"; mkdir -p "$a"
+      start_sampler; s=$(date +%s)
+      # stream-json writes each message as it happens, so a timeout still leaves the partial transcript.
+      (cd "$w" && timeout "$TIMEOUT" "$HERE/claude-local" --backend "$BACKEND" --model "$m" --ctx "$CTX" \
+        -p "$(cat "$dir/prompt.txt")" --permission-mode acceptEdits --output-format stream-json --verbose \
+        --allowedTools Read Edit Write Glob Grep Skill "Bash(node *)" "Bash(ls *)" "Bash(cat *)" "Bash(grep *)" \
+          "Bash(find *)" "Bash(jq *)" "Bash(mkdir *)" "Bash(git diff *)" "Bash(git status *)" \
+        < /dev/null > "$a/stream.jsonl" 2> "$a/stderr.txt"); rc=$?
+      secs=$(( $(date +%s) - s )); res="$(stop_sampler)"; cp "$WORK/res" "$a/resources.txt"
+      jq -cR 'fromjson? // empty' "$a/stream.jsonl" > "$WORK/msgs.jsonl"  # drops a line cut off by the timeout
+      jq -c 'select(.type=="result")' "$WORK/msgs.jsonl" | tail -1 > "$WORK/out.json"
+      jq -r '.result // ""' "$WORK/out.json" > "$w/answer.txt" 2>/dev/null || : > "$w/answer.txt"
+      (cd "$w" && bash "$dir/check.sh") > "$a/check.txt" 2>&1 && pass=true || pass=false
+      cp "$w/answer.txt" "$a/"; git -C "$w" add -A && git -C "$w" diff --cached HEAD > "$a/diff.patch"
+      # Counted from the transcript, so they exist for timeouts too. Output tokens: last usage per message id.
+      st="$(jq -sc '{tool_calls: ([.[] | select(.type=="assistant") | .message.content[]? | select(.type=="tool_use")] | length),
+          tool_errors: ([.[] | select(.type=="user") | .message.content | arrays | .[] | select(.type=="tool_result" and .is_error==true)] | length),
+          stream_out_tokens: ([.[] | select(.type=="assistant") | {id: .message.id, o: (.message.usage.output_tokens // 0)}]
+            | group_by(.id) | map(max_by(.o).o) | add // 0)}' "$WORK/msgs.jsonl")"
+      jq -nc --arg b "$LABEL" --arg m "$m" --arg t "$t" --argjson pass "$pass" --argjson rc "$rc" --argjson secs "$secs" \
+        --argjson r "$res" --slurpfile o "$WORK/out.json" --argjson st "$st" --arg art "${a#"$REPO"/}" \
+        --arg err "$(tail -c 300 "$a/stderr.txt")" \
+        '{kind:"task", backend:$b, model:$m, task:$t, pass:$pass, exit:$rc, secs:$secs, timed_out:($rc==124),
+          turns:($o[0].num_turns // null), is_error:($o[0].is_error // null),
+          in_tokens:(($o[0].usage.input_tokens // 0) + ($o[0].usage.cache_read_input_tokens // 0)),
+          out_tokens:($o[0].usage.output_tokens // $st.stream_out_tokens),
+          out_tps_wall:(($o[0].usage.output_tokens // $st.stream_out_tokens) / ([$secs,1] | max) * 10 | round / 10),
+          tool_calls:$st.tool_calls, tool_errors:$st.tool_errors,
+          outcome:(if $rc == 124 then "timeout" elif $pass then "pass"
+            elif ($o | length) == 0 or ($o[0].is_error // false) then "error"
+            elif $st.tool_calls == 0 then "no_tool_calls" else "wrong_answer" end),
+          error:(if $rc != 0 then $err else null end), resources:$r, artifacts:$art}' \
+        | tee -a "$OUT" | jq -r '"  \(.task): \(.outcome) pass=\(.pass) \(.secs)s turns=\(.turns) tools=\(.tool_calls)/err \(.tool_errors) \(.out_tps_wall) tok/s"' >&2
+    done
+  fi
+  [[ "$BACKEND" == ollama ]] && ollama stop "$id" >/dev/null 2>&1
+done
+
+echo >&2; echo "results: $OUT" >&2
+jq -rs '[.[] | select(.kind=="task")] | group_by(.backend + " " + .model)[] |
+  "\(.[0].backend)\t\(.[0].model)\t\(map(select(.pass)) | length)/\(length) pass\tmedian \(map(.secs) | sort | .[length/2|floor])s\t\(group_by(.outcome) | map("\(.[0].outcome)=\(length)") | join(" "))"' "$OUT"

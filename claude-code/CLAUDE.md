@@ -9,8 +9,6 @@ Full-stack web developer.
 Web build/design/review → load `web-dev-standards`; a bug → load `debug`.
 Before a deploy or client-work merge: `security-scan`, then `/security-review`.
 
-follow YAGNI principles, and prefer one liner solutions over multi-step processes. Avoid unnecessary abstractions, frameworks, or dependencies. Use the simplest solution that works, and only add complexity when absolutely necessary. Keep code readable and maintainable.
-
 ## Replies ("caveman lite")
 - Answer first (fact, number, command, path, decision). No preamble, praise, recap or closing offers.
 - Short plain sentences; bullets over paragraphs. Code, commands, errors, names and numbers stay exact.
@@ -37,7 +35,8 @@ follow YAGNI principles, and prefer one liner solutions over multi-step processe
 You are the tech lead: you keep the plan, integration and final verification. Do small, sequential or
 context-heavy work yourself. **Local model first:** reading work goes to `local-llm` (local Ollama, 0 plan
 usage, stays on the device) before any Claude agent, unless the user says "no local" / "use Claude" for that
-task. `claude-free` (Ollama Cloud) is off (no credits): only when the user turns it on.
+task. Whole tasks a local model can do run in `claude-local` (gemma4:e4b; `--model qwen` for qwen3.5:4b),
+started by the user; a local session hands off to Claude with `/handoff` → `claude-cloud --handoff`.
 
 | Work | Route | Plan usage |
 |---|---|---|
@@ -45,11 +44,11 @@ task. `claude-free` (Ollama Cloud) is off (no credits): only when the user turns
 | Digest or explain a diff or code; draft a snippet you review | `git diff \| local-llm -m code "…"` | 0 |
 | Draft prose (commit body, notes, text you rewrite) | `local-llm -m write "…"` | 0 |
 | Search across the codebase | `Explore` | haiku |
-| Run tests/lint/build whose output is too long to digest | `test-runner` | haiku |
 | Docs/web sourced answer | `researcher` | sonnet |
 | Bounded edit, small-to-mid change | `implementer` | sonnet |
 | Multi-step task | `general-purpose` | sonnet |
-| Only when the user turns it on: the above on Ollama Cloud | `claude-free -p "<brief>"` / `free-worker` | 0 |
+| Review a diff (correctness, security, simplicity) | `reviewer` | sonnet |
+| Own a task with proof, or review until approved | `/orchestrate` (`--review`) | sonnet agents |
 
 - `local-llm` is a 3–4B model: one clear instruction, input under ~24k chars; confirm any fact you act on
   with one Grep/Read.
@@ -77,5 +76,5 @@ task. `claude-free` (Ollama Cloud) is off (no credits): only when the user turns
 ## Per-project setup (only when asked to "set up" a project)
 1. No `CLAUDE.md` → `cp ~/Documents/projects/claude-setup/templates/CLAUDE.md .` and fill in the commands.
 2. Per-project tools: `bash ~/Documents/projects/claude-setup/claude-code/enable-plugins.sh
-   <wordpress|motion|seo|figma> .` (new session to apply).
+   <wordpress|motion|seo|design|figma> .` (new session to apply).
 3. Playwright: add `.playwright-mcp/` to `.gitignore`. Report what was added.

@@ -119,3 +119,37 @@ for (const autoOpen of ['on', 'off'] as const) {
     expect(opened).toBe(autoOpen === 'on' ? 1 : 0)
   })
 }
+
+// One main-loop request on `model` with 1M input and 1M output tokens. Hooks are registered before any $ call.
+const priced = async ($: any, on: any, model: string) => {
+  on('clock.now', () => ({ value: 1_000 }))
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('turn.step', async function* () {
+    return { turnId: 't', index: 0, answer: '', toolUses: [], stopReason: 'end_turn',
+      usage: { model, input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as never
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const stream = ($.turn.step as (e: unknown) => AsyncIterable<unknown>)({ turnId: 't', index: 0, model, messageCount: 1 })
+  for await (const _ of stream) void _
+  return $.ui.mount({ ...PANE, surface: 'desktop' })
+}
+
+test('a local model (claude-local) costs $0 and is labelled local, not priced like Opus', async ($, on) => {
+  const ui = await priced($, on, 'qwen3.5-4b-ctx65536')
+  expect((await ui.find({ type: 'Text', text: /\(local, \$0\)/ }))?.text).toContain('qwen3.5-4b-ctx65536')
+  expect(await ui.find({ type: 'Text', text: /^\$0\.00$/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('a local model uses its own context window, not 1M', async ($, on) => {
+  const ui = await priced($, on, 'gemma4-e4b-ctx65536')
+  expect(await ui.find({ type: 'Text', text: /of 66k/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('a Claude model is still priced', async ($, on) => {
+  const ui = await priced($, on, 'claude-sonnet-5-5')
+  expect(await ui.find({ type: 'Text', text: /\(local/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /^\$12\.0$/ })).toBeTruthy() // 2 + 10 per M
+  await ui.unmount()
+})

@@ -69,8 +69,13 @@ const HAIKU_LONG: Price = [0.5, 2.5, 0.05, 1]
 const promptOf = (u: Usage): number =>
   (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0)
 
+// A model id that is not Claude's runs on a local/other backend (claude-local): no Anthropic bill, so $0.
+// Unknown Claude ids still fall back to Opus-like prices: the figure is labelled an estimate.
+const isLocal = (model: string): boolean => !/claude|haiku|sonnet|opus|fable|mythos/i.test(model)
+
 function costOf(model: string, u: Usage): number {
   const id = model.toLowerCase()
+  if (isLocal(id)) return 0
   const price =
     promptOf(u) > 100_000 && /haiku-5-5/.test(id)
       ? HAIKU_LONG
@@ -85,7 +90,14 @@ function costOf(model: string, u: Usage): number {
   )
 }
 
-const windowOf = (model: string): number => (/haiku-4|claude-3/i.test(model) ? 200_000 : 1_000_000)
+// claude-local names its Ollama variants <model>-ctx<N> and caps Claude Code at N tokens; other local ids get its
+// default cap. Claude models: 200k for Haiku 4 / Claude 3, else 1M.
+const windowOf = (model: string): number => {
+  const ctx = /-ctx(\d+)/.exec(model)
+  if (ctx) return Number(ctx[1])
+  if (isLocal(model)) return 65_536
+  return /haiku-4|claude-3/i.test(model) ? 200_000 : 1_000_000
+}
 
 // ---------------------------------------------------------------------------
 // Formatting
@@ -406,7 +418,7 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column" gap={1} paddingX={1}>
         <Text dimColor>
-          {s.model ? shortModel(s.model) : 'no model yet'} · {duration(t - s.startedAt)} · {s.requests} requests
+          {s.model ? shortModel(s.model) + (isLocal(s.model) ? ' (local, $0)' : '') : 'no model yet'} · {duration(t - s.startedAt)} · {s.requests} requests
           {s.subagentRequests ? ` (${s.subagentRequests} by agents)` : ''}
         </Text>
 

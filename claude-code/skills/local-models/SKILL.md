@@ -1,12 +1,18 @@
 ---
 name: local-models
-description: Check for newer local Ollama models that beat the ones local-llm uses now (general, code, write roles) on this machine's GPU, benchmark them with local-llm-bench, switch the roles to the winners and update the docs. Free, local only, no paid or cloud models. Use when the user types /local-models or asks to check, update or upgrade the local models.
+description: Check for newer local Ollama models that beat the ones in use now - the claude-local main agent (gemma4:e4b, qwen3.5:4b) and the local-llm digest roles (general, code, write) - on this machine, benchmark them with claude-bench, switch to the winners and update the docs. Free, local only, no paid or cloud models. Use when the user types /local-models or asks to check, update or upgrade the local models.
 ---
 
 # Local models check
 
-Goal: each `local-llm` role (`general`, `code`, `write`) runs the best local model that fits this machine.
-Better means: passes that role in `local-llm-bench`, and either the current model fails it, or it is at least
+Goal: each role runs the best local model that fits this machine.
+
+- **Main agent** (`claude-local`, default `gemma4:e4b`, `--model qwen` = `qwen3.5:4b`): a candidate must score
+  3/3 on the tool probe and beat the current model on `claude-bench` tasks (more passes, or equal passes and a
+  lower median time). Only then change the default in `claude-code/bin/claude-local` and the tables in
+  `docs/BENCHMARK.md` / `docs/ARCHITECTURE.md`.
+- **Digest roles** (`local-llm` `general`, `code`, `write`): better means: passes that role in
+  `claude-bench --quick`, and either the current model fails it, or it is at least
 20% faster (tok/s), or equal speed and fits the GPU fully where the current one doesn't. A tie keeps the current
 model. Never a `:cloud` model, never anything paid.
 
@@ -29,7 +35,8 @@ coding-tuned model. No candidates worth testing → report "nothing better" with
 Pull the candidates (`ollama pull <tag>`, tags from the library page only), then run current and candidates
 together so the numbers compare:
 ```bash
-local-llm-bench <current general> <current code> <current write> <candidate…> | column -t -s $'\t'
+claude-bench --quick <current general> <current code> <current write> <candidate…> | column -t -s $'\t'
+claude-bench gemma4:e4b qwen3.5:4b <agent candidate…>     # main agent: probe + 9 tasks, ~1 h per model
 ```
 A model that fails to load or errors is out. Run a close call (within 20%) a second time.
 
@@ -42,7 +49,7 @@ For each role with a better model, edit only the `case "$MODEL"` aliases in
 Check each role answers:
 ```bash
 for r in general code write; do echo hi | local-llm -m "$r" "Reply OK"; done
-bash ~/Documents/projects/claude-setup/scripts/test.sh 2>&1 | local-llm "PASS or FAIL, then failing test names"
+claude-setup-test 2>&1 | local-llm "PASS or FAIL, then failing test names"
 ```
 
 ## 5. Clean up

@@ -1,0 +1,1 @@
+Add a function slugify(s) to str.js and export it: lowercase, trim, replace every run of non-alphanumeric characters with a single '-', no leading or trailing '-'. Then run node test.js until it prints ok. Do not edit test.js.

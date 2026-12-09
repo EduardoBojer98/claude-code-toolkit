@@ -40,9 +40,7 @@
       "Bash(vendor/bin/phpunit *)",
       "Bash(composer audit *)",
       "Bash(npm audit *)",
-      "Bash(claude-free -p *)",
       "Bash(local-llm *)",
-      "Bash(local-llm-bench *)",
       "Bash(security-scan *)",
       "Bash(gitleaks *)",
       "Bash(osv-scanner *)",
@@ -63,7 +61,9 @@
       "WebFetch(domain:www.php.net)",
       "WebFetch(domain:nodejs.org)",
       "WebFetch(domain:docs.lando.dev)",
-      "WebFetch(domain:code.claude.com)"
+      "WebFetch(domain:code.claude.com)",
+      "Bash(claude-setup-test)",
+      "Bash(claude-doctor)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -71,7 +71,14 @@
       "Bash(git clean *)",
       "Bash(git rebase *)",
       "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
       "Bash(git restore *)",
+      "Bash(git branch -D *)",
+      "Bash(git branch --delete --force *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear)",
+      "Bash(git switch --discard-changes *)",
+      "Bash(git switch -f *)",
       "Bash(rm -rf *)",
       "Bash(gh pr merge *)",
       "Bash(gh release *)",
@@ -108,8 +115,6 @@
       "Bash(gh repo delete *)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
-      "Agent(council-free)",
-      "Agent(free-worker)",
       "Read(~/.config/claude-free/token)"
     ]
   },
@@ -164,16 +169,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/claude-setup/council-gate.sh",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/claude-setup/po-gate.sh",
+            "command": "~/.claude/hooks/claude-setup/orchestrate-gate.sh",
             "timeout": 10
           }
         ]
@@ -214,9 +210,9 @@
     "session-dashboard@claude-setup": false,
     "gsap-skills@gsap-skills": false,
     "cowork-plugin-management@synced": false,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": true,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
     "last30days@last30days-skill": true,
-    "claude-seo@agricidaniel-claude-seo": true,
+    "claude-seo@agricidaniel-claude-seo": false,
     "humanizer@humanizer": true
   },
   "skillOverrides": {
@@ -242,7 +238,13 @@
     "choreograph": "name-only",
     "improve-animations": "name-only",
     "review-animations": "name-only",
-    "emil-design-eng": "name-only"
+    "emil-design-eng": "name-only",
+    "hyperframes": "off",
+    "hyperframes-cli": "off",
+    "hyperframes-registry": "off",
+    "media-use": "off",
+    "reverse-any-video": "off",
+    "style-sampling": "off"
   },
   "advisorModel": "opus",
   "theme": "dark",

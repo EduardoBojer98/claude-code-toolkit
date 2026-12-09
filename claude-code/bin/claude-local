@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Claude Code with a LOCAL model as the main agent (0 Claude plan usage). Replaces claude-free.
+#   claude-local [--backend ollama|<url>] [--model gemma|qwen|<name>] [--ctx <tokens>] [claude args…]
+#   claude-local                          # interactive, gemma4:e4b (primary, docs/BENCHMARK.md)
+#   claude-local --model qwen             # qwen3.5:4b (secondary: faster, weaker at handing off)
+#   claude-local -p "fix the failing test" --permission-mode acceptEdits
+#   claude-local --backend http://127.0.0.1:8000   # any Anthropic /v1/messages server; model = its first
+#   claude-local --model glm-5.3:cloud    # Ollama Cloud (needs `ollama signin` + credits)
+# Uses its own config dir (~/.claude-local: lean CLAUDE.md, guard hooks, no plugins/MCP) so the prompt fits a
+# small context window and no Claude login is ever present. Variables are set for this process only.
+set -euo pipefail
+
+BACKEND="${CLAUDE_LOCAL_BACKEND:-ollama}"
+MODEL="${CLAUDE_LOCAL_MODEL:-gemma4:e4b}"
+CTX="${CLAUDE_LOCAL_CTX:-65536}"  # Claude Code keeps a ~33k autocompact buffer: 32k thrashes (docs/BENCHMARK.md)
+CFG="${CLAUDE_LOCAL_CONFIG_DIR:-$HOME/.claude-local}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --backend) BACKEND="${2:?--backend needs a value}"; shift 2 ;;
+    --model) MODEL="${2:?--model needs a value}"; MODEL_SET=1; shift 2 ;;
+    --ctx) CTX="${2:?--ctx needs a value}"; shift 2 ;;
+    *) break ;;
+  esac
+done
+case "$MODEL" in gemma) MODEL=gemma4:e4b ;; qwen) MODEL=qwen3.5:4b ;; esac
+die() { echo "claude-local: $*" >&2; exit 1; }
+[[ "$CTX" =~ ^[0-9]+$ ]] || die "--ctx must be a number of tokens"
+command -v claude >/dev/null || die "claude not found on PATH"
+command -v curl >/dev/null || die "curl not found"
+command -v jq >/dev/null || die "jq not found"
+[[ -f "$CFG/settings.json" ]] || die "no local config at $CFG (run: bash claude-code/install.sh)"
+
+case "$BACKEND" in
+  ollama) URL="${OLLAMA_HOST_URL:-http://127.0.0.1:11434}" ;;
+  http://*|https://*) URL="$BACKEND" ;;
+  *) die "unknown backend '$BACKEND' (ollama or a URL)" ;;
+esac
+
+if [[ "$BACKEND" == ollama ]]; then
+  curl -fs --max-time 3 "$URL/api/version" >/dev/null || die "Ollama is not running at $URL (sudo systemctl start ollama)"
+  if [[ "$MODEL" != *:cloud ]]; then
+    curl -fs --max-time 10 "$URL/api/show" -d "$(jq -nc --arg m "$MODEL" '{model:$m}')" >/dev/null \
+      || die "model $MODEL is not pulled (ollama pull $MODEL)"
+    # Ollama's Anthropic endpoint has no per-request context size: use a variant with num_ctx baked in (no download).
+    variant="$(tr ':/' '--' <<<"$MODEL")-ctx$CTX"
+    if ! curl -fs --max-time 10 "$URL/api/show" -d "$(jq -nc --arg m "$variant" '{model:$m}')" >/dev/null; then
+      mf="$(mktemp)"; printf 'FROM %s\nPARAMETER num_ctx %s\n' "$MODEL" "$CTX" > "$mf"
+      ollama create "$variant" -f "$mf" >/dev/null || { rm -f "$mf"; die "could not create $variant"; }
+      rm -f "$mf"; echo "claude-local: created Ollama variant $variant (num_ctx $CTX)" >&2
+    fi
+    MODEL="$variant"
+  fi
+else
+  models="$(curl -fs --max-time 5 "$URL/v1/models")" || die "no server at $URL"
+  [[ -n "${MODEL_SET:-}" ]] || MODEL="$(jq -r '.data[0].id // empty' <<<"$models")"
+  [[ -n "$MODEL" ]] || die "server at $URL lists no model"
+fi
+
+[[ -z "${CLAUDE_LOCAL_DRY_RUN:-}" ]] || { echo "url=$URL model=$MODEL ctx=$CTX config=$CFG"; exit 0; }
+
+# Claude Code does not load $CLAUDE_CONFIG_DIR/CLAUDE.md as user memory (tested), so pass it explicitly.
+[[ -f "$CFG/CLAUDE.md" ]] && set -- --append-system-prompt "$(<"$CFG/CLAUDE.md")" "$@"
+
+# Strip every cloud credential and override that could leak in, then set the local ones.
+exec env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_SMALL_FAST_MODEL \
+  -u CLAUDE_CODE_USE_BEDROCK -u CLAUDE_CODE_USE_VERTEX \
+  CLAUDE_CONFIG_DIR="$CFG" \
+  ANTHROPIC_BASE_URL="$URL" \
+  ANTHROPIC_AUTH_TOKEN=local \
+  ANTHROPIC_MODEL="$MODEL" \
+  ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL" \
+  ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL" \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL" \
+  CLAUDE_CODE_SUBAGENT_MODEL="$MODEL" \
+  CLAUDE_CODE_MAX_CONTEXT_TOKENS="$CTX" \
+  DISABLE_TELEMETRY=1 \
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  CLAUDE_LOCAL_ACTIVE=1 \
+  claude "$@"

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run every offline check in the repo. No network, no credentials, no model calls.
+#   claude-setup-test
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+
+echo "== JSON syntax"
+find "$REPO" -name '*.json' -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/bench/results/*' -print0 \
+  | xargs -0 -n1 python3 -m json.tool >/dev/null && echo "ok"
+
+echo "== Shell syntax"
+for f in "$REPO"/claude-code/install.sh "$REPO"/claude-code/enable-plugins.sh "$REPO"/claude-code/hooks/*.sh \
+         "$REPO"/bench/tasks/*/check.sh "$REPO"/bench/solutions/*.sh; do
+  bash -n "$f"
+done
+for f in "$REPO"/claude-code/bin/*; do
+  head -1 "$f" | grep -q bash && bash -n "$f"
+done
+echo "ok"
+
+echo "== Claude Code layer"
+python3 -m unittest discover -s "$REPO/claude-code/tests"

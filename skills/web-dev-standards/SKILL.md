@@ -1,6 +1,6 @@
 ---
 name: web-dev-standards
-description: Personal web design and development standards and routing for this user's client work - design direction, accessibility, performance, security, Definition of Done, and stack rules for WordPress (CodeMate starter with SCF sections, block themes, Elementor, ACF, WooCommerce), Shopify (Liquid, metafields, metaobjects), nopCommerce (.NET plugins), React + Vite + TypeScript + Tailwind, and plain HTML/CSS/JS. Use when building, designing, fixing or reviewing a website, theme, plugin, store or web app.
+description: Personal web design and development standards and routing for this user's client work - design direction, accessibility, performance, security, Definition of Done, and stack rules for WordPress (CodeMate starter with SCF sections, block themes, Elementor, ACF, WooCommerce), Shopify (Liquid, metafields, metaobjects), nopCommerce (.NET plugins), React + Vite + TypeScript + Tailwind, Astro, and plain HTML/CSS/JS. Use when building, designing, fixing or reviewing a website, theme, plugin, store or web app.
 ---
 
 # Web Dev Standards
@@ -38,6 +38,7 @@ style and naming, but never go below the floors in §3.
 | `.liquid`, `config/settings_schema.json`, `shopify.theme.toml` | [shopify.md](references/shopify.md) + Shopify Dev MCP | WordPress skills |
 | `*.csproj`, `plugin.json` with `SystemName` | [nopcommerce.md](references/nopcommerce.md) | Front-end design skills unless views change |
 | `vite.config.*`, `tsconfig.json`, React | [react.md](references/react.md) + project's react-best-practices skill | WordPress skills |
+| `astro.config.*`, `.astro` files | Astro: static HTML by default; ship JS only through islands (`client:visible`/`client:idle` before `client:load`); content collections with a schema; `astro check` + the build as the gate. React islands → [react.md](references/react.md) for the component only | SPA patterns, client-side routing, a global store for one island |
 | New page, section, redesign, or any HTML/CSS/JS | [design-and-code.md](references/design-and-code.md); Claude Code: `/impeccable craft` + tasteskill (on everywhere); claude.ai: `frontend-design` | More than one design skill at once |
 | Animation, scroll effects, page transitions | design-and-code.md → Motion (CSS first); Claude Code: `animate`, `choreograph`, `animation-performance` skills; GSAP skills only if the project already uses GSAP (`enable-plugins.sh motion`) | Adding GSAP/Motion to a project for a fade |
 | UI work about to be called done | §4 review: `/impeccable critique` → `polish`, A11y Enforcer, Perf Profiler, Playwright | — |

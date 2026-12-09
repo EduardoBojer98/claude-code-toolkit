@@ -23,7 +23,7 @@ Goal: a fix for the proven cause, not a patch over a symptom.
 - Form 1–3 hypotheses, each with a check that would disprove it. Run the cheapest check first.
 - Bisect when the cause is unclear: recent commits (`git bisect`), plugins/apps (disable half),
   config (revert half), input (halve it).
-- Delegate log/test noise to the `test-runner` agent; keep hypotheses here.
+- Digest log/test noise with `cmd 2>&1 | local-llm "<question>"`; keep hypotheses here.
 
 ## 4. Fix
 - State the cause in one sentence with evidence before editing.

@@ -11,6 +11,15 @@ text="$(jq -r '[.tool_input.content, .tool_input.new_string, (.tool_input.edits 
 [[ -n "$text" ]] || exit 0
 
 file="$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$input")"
+# A full Write replaces the file: never let it wipe an existing env file (templates are fine).
+if [[ "$(jq -r '.tool_name // ""' <<<"$input")" == Write && -f "$file" ]]; then
+  case "$(basename "$file")" in
+    .env.example|.env.sample|.env.dist|.env.template) ;;
+    .env|.env.*|*.env)
+      echo "Blocked by guard-secrets: Write would replace the existing $(basename "$file") and lose its values. Ask the user to change it, or tell them the exact line to add." >&2
+      exit 2 ;;
+  esac
+fi
 # Example/fixture files may hold fake keys on purpose.
 case "$file" in
   *.example|*.example.*|*.sample|*/fixtures/*|*/__fixtures__/*|*/testdata/*) exit 0 ;;

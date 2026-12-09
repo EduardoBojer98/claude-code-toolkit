@@ -1,0 +1,1 @@
+Write README.md for the stats.js module: one short intro line, then one section per exported function with its parameters, return value and a usage example.
