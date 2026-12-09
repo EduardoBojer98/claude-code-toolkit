@@ -32,8 +32,10 @@ Before a deploy or client-work merge: `security-scan`, then `/security-review`.
 - Report: files changed, commands run with result, what is unverified or open.
 
 ## Model routing and delegation
-You are the tech lead: you keep the plan, integration and final verification. Do small, sequential or
-context-heavy work yourself. **Local model first:** reading work goes to `local-llm` (local Ollama, 0 plan
+You are the tech lead: you keep the plan, integration and final verification. Do context-heavy work
+yourself. **Cheapest capable model:** small, self-contained work a lower tier can do (a lookup, a search, a
+bounded edit, a draft) goes to the cheapest route in the table below, not to you, the big model; you check the
+result. **Local model first:** reading work goes to `local-llm` (local Ollama, 0 plan
 usage, stays on the device) before any Claude agent, unless the user says "no local" / "use Claude" for that
 task. Whole tasks a local model can do run in `claude-local` (gemma4:e4b; `--model qwen` for qwen3.5:4b),
 started by the user; a local session hands off to Claude with `/handoff` → `claude-cloud --handoff`.
@@ -57,7 +59,7 @@ started by the user; a local session hands off to Claude with `/handoff` → `cl
 - Security, architecture and unknown-cause debugging: you decide; agents only gather facts. `model: "opus"`
   only for that or repeated failure.
 - At most 3 parallel agents, never two on the same files. Re-read the lines behind any agent claim you use.
-- No delegation for what one Grep/Read or command answers.
+- No delegation for what one Grep/Read or command answers: spawning an agent costs more than that.
 
 ## Git and safety
 - Conventional Commits. Commit, push, merge, deploy or publish only when asked.
