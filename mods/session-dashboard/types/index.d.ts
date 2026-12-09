@@ -114,6 +114,12 @@ export type Ext = {
   root: string
 }
 
+/** One subagent this session spawned, for the Crew card: running until its turn completes. */
+export type CrewMember = { id: string; type: string; desc: string; at: number; state: 'running' | 'done' | 'failed' | 'stopped' }
+
+/** The main loop's prompt cache: when a request last read or wrote it, and for how long a write lives. */
+export type Cache = { lastAt: number; ttlMs: number }
+
 export type Tab = 'overview' | 'activity' | 'safety' | 'handoff' | 'bench' | 'settings'
 export type View = { tab: Tab; expanded: number; keyOnly: boolean; tick: number }
 
@@ -125,6 +131,8 @@ declare module 'claude-code' {
       safety: Shaped<SafetyEntry[]>
       ext: Shaped<Ext>
       view: Shaped<View>
+      crew: Shaped<CrewMember[]>
+      cache: Shaped<Cache>
     }
   }
 }

@@ -10,7 +10,7 @@ Full description, data sources, switches, security and rollback: [docs/MODS.md](
 
 | Command | Does |
 |---|---|
-| `/dash` | show or hide the pane (a narrow terminal seats it only when you ask) |
+| `/dash` | show or hide the pane (a narrow terminal seats it only when you ask); also the **Dashboard** button on the band, and **Show/Hide session dashboard** in the desktop right-click menu |
 | `/dash <tab>` | open on `overview`, `activity`, `safety`, `handoff`, `bench` or `settings` (`1`–`6` inside the pane) |
 | `/dash reset` | start the counts over |
 

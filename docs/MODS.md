@@ -39,6 +39,12 @@ rest still draw.
 Tabs: **Overview** (what is happening now), **Activity** (timeline, filterable), **Safety**, **Handoff**,
 **Benchmarks**, **Settings** (current switches and where each value comes from). Keys `1`–`6` switch tabs.
 
+Overview also has a **Crew** card and a **Prompt cache** card. Crew shows an animated Claude for the main loop
+(thinking, working, waiting on you, idle) and one per subagent (working, done, failed), up to six. The sprites
+hold still under reduced motion and on surfaces with no `Client` (VS Code, mobile). Prompt cache counts down from
+the last main-loop request that read or wrote the cache (5 min, or 1 h when the API reports 1-hour writes): green
+while warm, **COOLING** in the last fifth (or the last minute), **COLD** once it has expired. Hidden in LOCAL mode.
+
 ## Data sources and accuracy rules
 
 | Value | Source | When it can't be verified |

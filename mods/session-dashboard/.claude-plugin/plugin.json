@@ -1,6 +1,6 @@
 {
   "name": "session-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Read-only session control center: LOCAL/CLOUD mode, model, live activity, context, escalation and handoff, safety-hook blocks, Git, benchmark progress. A /dash pane with tabs, an optional band above the prompt and status line. Observes only: never changes prompts, tool calls, settings or files.",
   "author": {
     "name": "EduardoBojer98",

@@ -1,4 +1,6 @@
 import { expect, test } from 'claude-code/testing'
+import { cacheState, trimCrew } from './register'
+import { frame } from './critter'
 
 // Nothing sits beneath the plugin in a test: each `on` here stands for the engine and the disk.
 type World = {
@@ -594,4 +596,112 @@ test('status line stays empty while the band shows the same summary', { options:
   world(on, w)
   await start($)
   expect(w.statuses).toEqual([])
+})
+
+// ---- crew and prompt cache ------------------------------------------------------
+
+test('every sprite frame is 11 columns wide, so the crew never jiggles', () => {
+  for (const mood of ['work', 'think', 'wait', 'idle', 'done', 'fail'] as const)
+    for (let f = 0; f < 4; f++) for (const row of frame(mood, f)) expect(row.length).toBe(11)
+})
+
+test('trimCrew keeps every running agent and drops the oldest finished ones', () => {
+  const m = (id: string, state: 'running' | 'done') => ({ id, type: 'Explore', desc: '', at: 0, state })
+  const kept = trimCrew([m('d1', 'done'), m('d2', 'done'), m('r1', 'running'), m('r2', 'running'), m('r3', 'running'), m('r4', 'running'), m('r5', 'running')])
+  expect(kept.map(k => k.id)).toEqual(['d2', 'r1', 'r2', 'r3', 'r4', 'r5'])
+})
+
+test('crew: an animated Claude for the main loop and one per subagent, running then done', async ($, on) => {
+  const w: World = { env: CLOUD_ENV }
+  world(on, w)
+  on('agent.spawn', () => ({ model: 'haiku', agentId: 'agent-abcd' }) as never)
+  on('turn.complete', () => ({ text: '' }) as never)
+  await start($)
+  await ($.agent.spawn as any)({ prompt: 'find it', description: 'Find callers', subagentType: 'Explore' })
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount(PANE(surface))
+    expect((await ui.find({ type: 'Client', key: 'crew-main' }))?.props.props).toMatchObject({ name: 'Claude', mood: 'idle' })
+    expect((await ui.find({ type: 'Client', key: 'crew-agent-abcd' }))?.props.props).toMatchObject({ name: 'Explore', mood: 'work' })
+    expect(await texts(ui)).toContain('1 agent working')
+    await ui.unmount()
+  }
+  await ($.turn.complete as any)({ agentId: 'agent-abcd', reason: 'answer', answer: 'found', isAborted: false, durationMs: 4000, turnId: 't' })
+  const ui = await $.ui.mount(PANE('desktop'))
+  expect((await ui.find({ type: 'Client', key: 'crew-agent-abcd' }))?.props.props).toMatchObject({ mood: 'done', note: 'done' })
+  await ui.unmount()
+})
+
+test('cacheState: warm, cooling in the last minute of 5, cold once expired', () => {
+  const k = { lastAt: 1, ttlMs: 300_000 }
+  expect(cacheState({ lastAt: 0, ttlMs: 0 }, 5).state).toBe('none')
+  expect(cacheState(k, 100_001)).toEqual({ state: 'warm', leftMs: 200_000 })
+  expect(cacheState(k, 250_000).state).toBe('cooling')
+  expect(cacheState(k, 301_001)).toEqual({ state: 'cold', leftMs: -1_000 })
+  expect(cacheState({ lastAt: 1, ttlMs: 3_600_000 }, 3_000_000).state).toBe('cooling') // under a fifth of an hour
+})
+
+test('prompt cache card: counts down from the last cached request, then says it went cold', async ($, on) => {
+  const w: World = { env: CLOUD_ENV, now: 1_000_000 }
+  world(on, w)
+  on('turn.step', async function* (_: unknown, e: { turnId: string; index: number }) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn',
+      usage: { model: 'x', input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 9_000, cache_creation_input_tokens: 500, ephemeral_5m_input_tokens: 500, ephemeral_1h_input_tokens: 0 } } as never
+  })
+  await start($)
+  for await (const _ of ($.turn.step as any)({ turnId: 't', index: 0, model: 'x', messageCount: 1 })) void _
+  w.now = 1_060_000
+  let ui = await $.ui.mount(PANE('desktop'))
+  expect(await texts(ui)).toContain('Prompt cache (5 min)')
+  expect(await texts(ui)).toContain('4m 00s left')
+  await ui.unmount()
+  w.now = 1_400_000
+  ui = await $.ui.mount(PANE('desktop'))
+  expect(await texts(ui)).toContain('COLD')
+  await ui.unmount()
+})
+
+test('prompt cache card: hidden on a local model and before any cached request', async ($, on) => {
+  world(on, {})
+  await start($)
+  const ui = await $.ui.mount(PANE('desktop'))
+  expect(await texts(ui)).not.toContain('Prompt cache')
+  await ui.unmount()
+})
+
+// ---- show / hide controls -------------------------------------------------------
+
+test('the band Dashboard button reopens a closed pane and closes a shown one', async ($, on) => {
+  const w: World = { opened: [], panes: [] }
+  const closed: string[] = []
+  world(on, w)
+  on('ui.close', (_: unknown, e: { id: string }) => (closed.push(e.id), { value: undefined }) as never)
+  await start($, 'terminal')
+  const before = w.opened!.length
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount(BAND(surface))
+    w.panes = []
+    await ui.press({ key: 'toggle-dash' })
+    w.panes = [{ id: 'session-dashboard', isPlaced: true, isShown: true }]
+    await ui.press({ key: 'toggle-dash' })
+    await ui.unmount()
+  }
+  expect(w.opened!.length - before).toBe(2)
+  expect(closed).toEqual(['session-dashboard', 'session-dashboard'])
+})
+
+test('desktop right-click menu has a show/hide row for the pane', async ($, on) => {
+  const w: World = { opened: [], panes: [] }
+  world(on, w)
+  await start($)
+  const menu = { plugin: 'session-dashboard', surface: 'desktop', component: 'ContextMenu', props: {} } as const
+  let ui = await $.ui.mount(menu as never)
+  expect(JSON.stringify(await ui.find({ type: 'Button', key: 'toggle-dash' }))).toContain('Show session dashboard')
+  const before = w.opened!.length
+  await ui.press({ key: 'toggle-dash' })
+  expect(w.opened!.length - before).toBe(1)
+  await ui.unmount()
+  w.panes = [{ id: 'session-dashboard', isPlaced: true, isShown: true }]
+  ui = await $.ui.mount(menu as never)
+  expect(JSON.stringify(await ui.find({ type: 'Button', key: 'toggle-dash' }))).toContain('Hide session dashboard')
+  await ui.unmount()
 })

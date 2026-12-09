@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
+import { frame, type Mood } from './critter'
 
-import type { Bench, BenchRow, Escalation, Event, EventKind, EventStatus, Ext, Git, Handoff, Live, Mode, SafetyEntry, Tab, View } from '../types'
+import type { Bench, BenchRow, Cache, CrewMember, Escalation, Event, EventKind, EventStatus, Ext, Git, Handoff, Live, Mode, SafetyEntry, Tab, View } from '../types'
 
 // A read-only observer. Every hook that wraps an engine event calls next(e) and returns its result untouched;
 // nothing here changes a prompt, a tool call, a setting or a file. Every read fails soft to an "Unavailable" value.
@@ -13,6 +14,9 @@ const SECTIONS = ['Task', 'Context', 'Files', 'Done', 'Open'] // escalate.py's r
 const MAX_EVENTS = 150
 const MAX_SAFETY = 80
 const MAX_FILES = 200
+const FIVE_MIN = 5 * 60_000
+const HOUR = 60 * 60_000
+const MAX_CREW = 6 // running agents always stay; finished ones fill what is left
 const FILE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
 const QUIET_TOOLS = ['Read', 'Grep', 'Glob', 'LS', 'TodoWrite', 'ToolSearch']
 const TABS: [Tab, string, string][] = [
@@ -56,6 +60,8 @@ const live = atom({ plugin: 'session-dashboard', key: 'live' } as const, blankLi
 const events = atom({ plugin: 'session-dashboard', key: 'events' } as const, [] as Event[], { shape: 'events-1' })
 const safety = atom({ plugin: 'session-dashboard', key: 'safety' } as const, [] as SafetyEntry[], { shape: 'safety-1' })
 const ext = atom({ plugin: 'session-dashboard', key: 'ext' } as const, blankExt(), { shape: 'ext-1' })
+const crew = atom({ plugin: 'session-dashboard', key: 'crew' } as const, [] as CrewMember[], { shape: 'crew-1' })
+const cache = atom({ plugin: 'session-dashboard', key: 'cache' } as const, { lastAt: 0, ttlMs: 0 } as Cache, { shape: 'cache-1' })
 const view = atom({ plugin: 'session-dashboard', key: 'view' } as const, { tab: 'overview', expanded: 0, keyOnly: true, tick: 0 } as View, { shape: 'view-1' })
 
 // ---------------------------------------------------------------------------
@@ -436,6 +442,17 @@ const refresh = async ($: EngineInterface, what: { usage?: boolean; esc?: boolea
 }
 
 const openPane = ($: EngineInterface) => $.ui.open({ id: PANE, title: 'Session' }).catch(() => undefined)
+const isPaneShown = async ($: EngineInterface) => (await $.ui.panes().catch(() => [])).some(p => p.id === PANE && p.isPlaced && p.isShown)
+/** /dash, the band button and the desktop menu row: close a shown pane, else (re)open it. */
+const togglePane = async ($: EngineInterface): Promise<'opened' | 'closed'> => {
+  if (await isPaneShown($)) {
+    await $.ui.close({ id: PANE })
+    return 'closed'
+  }
+  await refresh($, { usage: true, esc: true, git: true })
+  await openPane($)
+  return 'opened'
+}
 
 const recordSafety = async ($: EngineInterface, s: Omit<SafetyEntry, 'id' | 'at'>) => {
   const at = await now($)
@@ -447,6 +464,20 @@ const recordSafety = async ($: EngineInterface, s: Omit<SafetyEntry, 'id' | 'at'
 
 const copyCmd = ($: EngineInterface, surface: Parameters<EngineInterface['ui']['copy']>[0]['surface']) =>
   $.ui.copy({ text: HANDOFF_CMD, surface }).then(() => undefined, () => undefined)
+
+/** Warm, cooling (under a fifth of its life, or a minute, left), cold (expired), or none (no cached request yet). */
+export const cacheState = (k: Cache, at: number): { state: 'none' | 'warm' | 'cooling' | 'cold'; leftMs: number } => {
+  if (!k.lastAt || !k.ttlMs) return { state: 'none', leftMs: 0 }
+  const leftMs = k.lastAt + k.ttlMs - at
+  return { state: leftMs <= 0 ? 'cold' : leftMs < Math.max(60_000, k.ttlMs / 5) ? 'cooling' : 'warm', leftMs }
+}
+
+/** Keeps every running agent and the newest finished ones, oldest first, MAX_CREW in all. */
+export const trimCrew = (c: CrewMember[]): CrewMember[] => {
+  const keep = MAX_CREW - c.filter(m => m.state === 'running').length
+  const done = c.filter(m => m.state !== 'running').slice(-Math.max(0, keep))
+  return c.filter(m => m.state === 'running' || done.includes(m))
+}
 
 export const register: Register = (on, options) => {
   if (options.enabled === 'off') return // global switch: no hooks at all
@@ -496,6 +527,8 @@ export const register: Register = (on, options) => {
       await update($, live, () => blankLive(at))
       await update($, events, () => [])
       await update($, safety, () => [])
+      await update($, crew, () => [])
+      await update($, cache, () => ({ lastAt: 0, ttlMs: 0 }))
       return { text: 'Session dashboard counts reset.' }
     }
     const tab = TABS.find(([t, label]) => t === arg || label.toLowerCase() === arg)?.[0]
@@ -506,14 +539,12 @@ export const register: Register = (on, options) => {
       return { text: `Session dashboard: ${tab}.` }
     }
     // A pane opened unasked on a narrow terminal waits unplaced: /dash then shows it, never closes it.
-    const isOpen = (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced && p.isShown)
-    if (isOpen && arg !== 'open') {
-      await $.ui.close({ id: PANE })
-      return { text: 'Session dashboard closed.' }
+    if (arg === 'open') {
+      await refresh($, { usage: true, esc: true, git: true })
+      await openPane($)
+      return { text: 'Session dashboard opened.' }
     }
-    await refresh($, { usage: true, esc: true, git: true })
-    await openPane($)
-    return { text: 'Session dashboard opened.' }
+    return { text: `Session dashboard ${await togglePane($)}.` }
   })
 
   on('session.state', async ($, e, next) => {
@@ -542,6 +573,12 @@ export const register: Register = (on, options) => {
           cacheWrite: l.cacheWrite + (u.cache_creation_input_tokens || 0),
         }))
         if (!e.agentId) await refresh($, { usage: true })
+        // Each main-loop request that touched the cache restarts its clock; the write's lifetime says 5 min or 1 h.
+        if (!e.agentId && (u.cache_read_input_tokens || u.cache_creation_input_tokens)) {
+          const at = await now($)
+          const ttl = u.ephemeral_1h_input_tokens ? HOUR : u.ephemeral_5m_input_tokens ? FIVE_MIN : 0
+          await update($, cache, k => ({ lastAt: at, ttlMs: ttl || k.ttlMs || FIVE_MIN }))
+        }
       }
     } catch {
       // observation only
@@ -638,6 +675,8 @@ export const register: Register = (on, options) => {
       if (started.deny === undefined && started.agentId) {
         await update($, live, l => ({ ...l, agentsRunning: l.agentsRunning + 1, agentsTotal: l.agentsTotal + 1 }))
         await addEvent($, 'agent', `Agent ${e.subagentType} started`, await clean($, e.description, 200), 'running')
+        const member: CrewMember = { id: started.agentId, type: e.subagentType || 'agent', desc: await clean($, e.description, 60), at: await now($), state: 'running' }
+        await update($, crew, c => trimCrew([...c, member]))
       }
     } catch {
       // observation only
@@ -651,6 +690,8 @@ export const register: Register = (on, options) => {
       if (e.agentId) {
         await update($, live, l => ({ ...l, agentsRunning: Math.max(0, l.agentsRunning - 1) }))
         const ok = !e.isAborted && e.reason === 'answer'
+        const state = e.isAborted ? 'stopped' : ok ? 'done' : 'failed'
+        await update($, crew, c => c.map(m => (m.id === e.agentId && m.state === 'running' ? { ...m, state } : m)))
         await addEvent($, 'agent', `Agent …${e.agentId.slice(-4)} ${e.isAborted ? 'stopped' : ok ? 'finished' : 'failed'}`, duration(e.durationMs), ok ? 'ok' : 'error')
       } else {
         await refresh($, { usage: true, git: true, esc: true })
@@ -686,17 +727,32 @@ export const register: Register = (on, options) => {
             </Text>
           </Box>
           {isArmed ? <Button key="copy-handoff" label="Copy handoff cmd" onPress={press => copyCmd($, press.surface)} /> : null}
+          <Button key="toggle-dash" label="Dashboard" onPress={() => togglePane($).then(() => undefined)} />
         </Box>
       )
     })
   }
 
+  // Desktop right-click menu: one row that shows or hides the pane, wherever the click was.
+  on('ui.render', { component: 'ContextMenu' }, async ($, e) => {
+    const { Button, Text } = $.ui.resolve(e)
+    const isShown = await isPaneShown($)
+    return (
+      <Button key="toggle-dash" onPress={() => togglePane($).then(() => undefined)}>
+        {isShown ? 'Hide session dashboard' : 'Show session dashboard'} <Text dimColor>/dash</Text>
+      </Button>
+    )
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const els = $.ui.resolve(e)
+    const { Box, Button, Text } = els
     const x = await read($, ext)
     const l = await read($, live)
     const v = await read($, view)
     const s = await read($, safety)
+    const c = await read($, crew)
+    const k = await read($, cache)
     const t = await now($)
     const cols = Math.max(24, e.props.bodyColumns ?? 48)
     // Long tab labels only when the whole row fits ("n: Label" + 2 spaces each), else short ones, never a wrapped row.
@@ -712,7 +768,7 @@ export const register: Register = (on, options) => {
     }
     const heading = (text: string, right = '', color?: string) => (
       <Box flexDirection="row" justifyContent="space-between" gap={1}>
-        <Text weight="bold">{text}</Text>
+        <Text weight="bold"><Text color="claude">▍</Text>{text}</Text>
         {right ? <Text color={color} dimColor={!color} weight={color ? 'bold' : undefined}>{right}</Text> : null}
       </Box>
     )
@@ -722,6 +778,12 @@ export const register: Register = (on, options) => {
         <Text color={color} dimColor={dim} wrap="truncate-end">{value}</Text>
       </Box>
     )
+    // Overview sections sit in rounded cards; a section with nothing to say draws no empty box.
+    const CARD_INSET = 4 // border and padding, both sides
+    const boxed = (name: string, draw: () => RenderChildren): RenderChildren => {
+      const body = guard(name, draw)
+      return body == null ? null : <Box flexDirection="column" borderStyle="round" borderColor="subtle" paddingX={1}>{body}</Box>
+    }
     const copyButton = <Button key="copy-cmd" label={`Copy ${HANDOFF_CMD}`} variant="primary" onPress={press => copyCmd($, press.surface)} />
 
     // --- header: which mode, which model, what it is doing ---
@@ -776,11 +838,29 @@ export const register: Register = (on, options) => {
       return (
         <Box flexDirection="column">
           {heading('Context window', `${pct}%`, color)}
-          <Text color={color}>{bar(pct, Math.min(cols - 2, 60))}</Text>
+          <Text color={color}>{bar(pct, Math.min(cols - 2 - CARD_INSET, 60))}</Text>
           <Text dimColor wrap="truncate-end">
             {c.tokens == null ? `window ${count(c.window)}` : `${count(c.tokens)} of ${count(c.window)} · ${count(Math.max(0, c.window - c.tokens))} left`}
           </Text>
           {pct >= critAt ? <Text color="error">Nearly full: /compact at a break, or /clear for a new task.</Text> : null}
+        </Box>
+      )
+    }
+
+    const cacheCard = () => {
+      if (x.mode.kind === 'LOCAL') return null // a local model keeps no prompt cache
+      const { state, leftMs } = cacheState(k, t)
+      if (state === 'none') return null
+      const ttl = k.ttlMs >= HOUR ? '1 h' : '5 min'
+      const color = state === 'warm' ? 'success' : state === 'cooling' ? 'warning' : 'error'
+      const right = state === 'cold' ? `COLD · ${duration(-leftMs)} ago` : `${state === 'cooling' ? 'COOLING · ' : ''}${duration(leftMs)} left`
+      return (
+        <Box flexDirection="column">
+          {heading(`Prompt cache (${ttl})`, right, color)}
+          <Text color={color}>{bar(Math.max(0, Math.round((leftMs / k.ttlMs) * 100)), Math.min(cols - 2 - CARD_INSET, 60))}</Text>
+          {state === 'cold'
+            ? <Text dimColor wrap="wrap">Expired: the next message re-writes the whole context (slower, costs more).</Text>
+            : state === 'cooling' ? <Text dimColor wrap="wrap">Send the next message soon to keep it warm.</Text> : null}
         </Box>
       )
     }
@@ -867,17 +947,47 @@ export const register: Register = (on, options) => {
       )
     }
 
+    // Crew: an animated Claude for the main loop and one for each subagent. Surfaces with no Client get the still pose.
+    const critter = (key: string, mood: Mood, name: string, note: string) =>
+      'Client' in els ? (
+        <els.Client key={`crew-${key}`} module="./critter.tsx" props={{ mood, name, note }} />
+      ) : (
+        <Box flexDirection="column" width={11}>
+          {frame(mood, 0).map((row, i) => <Text color="claude" dimColor={i > 0 && (mood === 'idle' || mood === 'done')}>{row}</Text>)}
+          <Text weight="bold" wrap="truncate-end">{name}</Text>
+          <Text dimColor wrap="truncate-end">{note}</Text>
+        </Box>
+      )
+    const crewCard = () => {
+      const mainMood: Mood = a.status === 'waiting' ? 'wait' : a.status === 'busy' ? (a.doing === 'tool' ? 'work' : 'think') : 'idle'
+      const agentMood = (m: CrewMember): Mood => (m.state === 'running' ? 'work' : m.state === 'done' ? 'done' : m.state === 'failed' ? 'fail' : 'idle')
+      const running = c.filter(m => m.state === 'running').length
+      return (
+        <Box flexDirection="column">
+          {heading('Crew', running ? `${running} agent${running > 1 ? 's' : ''} working` : '', running ? 'claude' : undefined)}
+          <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
+            {critter('main', mainMood, 'Claude', a.status === 'busy' && a.doing === 'tool' ? a.label.split(' ')[0] ?? '' : actText.split(':')[0] ?? '')}
+            {c.map(m => critter(m.id, agentMood(m), m.type, m.state === 'running' ? duration(t - m.at) : m.state))}
+          </Box>
+        </Box>
+      )
+    }
+
     const overview = () => (
       <Box flexDirection="column" gap={1}>
-        {guard('Context', contextCard)}
-        {guard('Escalation', escCard)}
-        <Box flexDirection="column">
-          {guard('Handoff', handoffRow)}
-          {guard('Git', gitRow)}
-          {guard('Safety', safetyRow)}
-          {guard('Benchmark', benchRow)}
-        </Box>
-        {guard('Session', sessionCard)}
+        {boxed('Crew', crewCard)}
+        {boxed('Context', contextCard)}
+        {boxed('Cache', cacheCard)}
+        {boxed('Escalation', escCard)}
+        {boxed('Status', () => (
+          <Box flexDirection="column">
+            {guard('Handoff', handoffRow)}
+            {guard('Git', gitRow)}
+            {guard('Safety', safetyRow)}
+            {guard('Benchmark', benchRow)}
+          </Box>
+        ))}
+        {boxed('Session', sessionCard)}
       </Box>
     )
 
@@ -1077,6 +1187,8 @@ export const register: Register = (on, options) => {
             await update($, live, () => blankLive(at))
             await update($, events, () => [])
             await update($, safety, () => [])
+            await update($, crew, () => [])
+            await update($, cache, () => ({ lastAt: 0, ttlMs: 0 }))
           }} />
         </Box>
       )
