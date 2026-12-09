@@ -10,9 +10,11 @@
   is cold.
 
 Every number in sections 2–5 was **measured** in this run, unless it is marked *estimate* or *inference*.
-Raw data: `bench/results/*.jsonl` (one JSON line per probe and per task). For Colibri there are also
-per-task transcripts, diffs and check output in `bench/results/20261209-183636-colibri-cpu/`, and server
-logs in `bench/results/colibri-logs/`.
+Raw data: `bench/results/*.jsonl` on the benchmark machine (git-ignored; one JSON line per probe and per task).
+The per-task transcripts, diffs and check output of the Colibri run (`bench/results/20261209-183636-colibri-cpu/`)
+and the Colibri server logs (`bench/results/colibri-logs/`) **no longer exist**: they were deleted with the
+Phase 4 worktree on 2026-12-10. The numbers below were taken from them before that; they cannot be re-checked
+against the transcripts. See §9.
 
 ## 1. Setup
 
@@ -184,7 +186,7 @@ are kept as the record of this run.
   handed off at prompt time without a model call, so it passes for every model. Run
   `CLAUDE_LOCAL_ESCALATE=off claude-bench --tasks escalate <model>` to measure the model alone.
 - **`wp-filter` task added after this run** (10 tasks now): a synthetic theme whose `functions.php` only loads
-  modules; the check loads the theme with stubbed hook functions. Not in the numbers above.
+  modules; the check loads the theme with stubbed hook functions. Not in the numbers above; its first run is in §9.
 
 - One run per task and model, so there is no variance. A single pass or fail can be luck: 8/9 vs 7/9 is a
   small gap.
@@ -192,3 +194,18 @@ are kept as the record of this run.
 - No transcripts exist for the Ollama runs. Partial-output capture was added before the Colibri task runs.
 - The long-prompt probe is inconclusive for thinking models (256-token cap).
 - Ollama backend RSS was not captured (see ³).
+
+## 9. Surviving raw data (checked 2026-12-10)
+
+Summaries (`.jsonl`) kept in `bench/results/` on the benchmark machine; nothing here is re-measured:
+
+| File | Content |
+|---|---|
+| `20261209-123158-ollama.jsonl` | qwen3.5:4b, qwen3.5:9b, gemma4:e4b: probe + 9 tasks each (27 task lines, the Ollama numbers above) |
+| `20261209-183636-colibri-cpu.jsonl` | Colibri bonsai-4b: 3 tasks, 2 pass (§3); its transcripts are lost |
+| `20261209-232930-ollama.jsonl` | first `wp-filter` run: gemma4:e4b **pass** (219 s), qwen3.5:4b **wrong_answer** (120 s); transcripts lost |
+| `20261209-1230*`, `-1540*`, `-1726*`, `-1813*`, `-1825*`, `-2105*` | probe-only or aborted runs, no task lines |
+
+Lost on 2026-12-10 (git-ignored, removed with the worktree, no snapshot of `/home`): the per-task transcripts,
+diffs and check output of `20261209-183636-colibri-cpu/` and `20261209-232930-ollama/`, and `colibri-logs/`.
+The `wp-filter` results are one run per model: an anecdote, not a rate.

@@ -1,5 +1,7 @@
 # Audit report — 2026-12-09
 
+> Historical: the state before the local-first overhaul. The current setup is in the [README](../README.md).
+
 Phase 1 of the local-first overhaul. Branch `overhaul/local-first`, cut from `main` at `2f693c6`
 (working tree was clean). Nothing in `~/.claude` was changed during the audit.
 

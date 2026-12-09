@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Independent QA tester for /po projects. Did not write the code; tests a change against its acceptance criteria and tries to break it - runs the checks, edge cases, and for UI a Playwright browser check (desktop + 375px, console errors). Never edits files. Returns VERDICT PASS or FAIL with evidence per criterion.
+description: Independent QA tester for /orchestrate tasks. Did not write the code; tests a change against its acceptance criteria and tries to break it - runs the checks, edge cases, and for UI a Playwright browser check (desktop + 375px, console errors). Never edits files. Returns VERDICT PASS or FAIL with evidence per criterion.
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
 effort: medium

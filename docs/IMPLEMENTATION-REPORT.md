@@ -1,6 +1,7 @@
 # Phase 4 implementation report (2026-12-09)
 
-Branch `overhaul/phase4`, worktree `~/Documents/projects/claude-setup-phase4`, uncommitted. `~/.claude` untouched.
+Written during Phase 4 (branch `overhaul/phase4`, now merged into `main` as `4d57c45` and `c1db86c`). Installed on
+2026-12-10: see [Integration](#integration-executed-2026-12-10) at the end.
 Migration diff and rollback: [MIGRATION-PLAN.md](MIGRATION-PLAN.md), [MIGRATION-DRYRUN.txt](MIGRATION-DRYRUN.txt).
 
 ## Incident: live config briefly broken (fixed)
@@ -53,8 +54,13 @@ README → one screen (+ docs/NEW-MACHINE.md). doctor.sh/test.sh → `claude-doc
 | `claude-bench --quick qwen3.5:4b`; `claude-bench --probe-only gemma4:e4b` | — | PASS: 3/3 roles (11 s); probe runs, tools 3/3, reasoning 4/4 (long-prompt `correct=false` is the known 256-token cap artifact, BENCHMARK.md) |
 | Offline suite / dashboard / gitleaks | — | 23/23, 9/9, no leaks |
 
-Not tested: interactive (non `-p`) sessions in either mode; the dashboard in a live session (unit tests only; local mode loads no plugins, so the `(local, $0)` label never shows in `claude-local`); qwen on escalation in the real-world set; a second
-WordPress or Astro task per model (one run each, so these are anecdotes, not rates).
+Not tested at the time: interactive (non `-p`) sessions in either mode; qwen on escalation in the real-world set; a
+second WordPress or Astro task per model (one run each, so these are anecdotes, not rates). The dashboard was later
+checked in a live terminal (below).
+
+WordPress reruns after adding the path rule to `local/CLAUDE.md` (gemma4:e4b, same task, 2026-12-09): 2 of 3 pass
+(419 s, 518 s); the failure (735 s) again wrote to a repo-root path. The rule changed between the runs, so these are
+not like-for-like with the first run above.
 
 ## Session dashboard redesign (executed 2026-12-09)
 
@@ -76,8 +82,26 @@ Not checked live: the desktop app (needs the mod enabled under `~/.claude`; cove
 tests), a CLOUD session with the mod, pane scrolling in a short terminal.
 
 ## Open items (need your decision)
-- Commit `overhaul/phase4` and merge into the main checkout, then run the installer (MIGRATION-PLAN steps 1–3).
 - `~/.claude/settings.local.json`: drop `frontend-design` and the stale `graphify: off`.
 - `shopify-dev-mcp`: user scope → project scope.
 - After the migration is verified: `ollama rm qwen3.5:9b` and the old `-32k`/`-64k` variants; `~/colibri*`.
 - Local models are weak on unfamiliar codebases (the WP failure) and rarely escalate on their own: use `/handoff`.
+
+## Integration (executed 2026-12-10)
+
+| Step | Result |
+|---|---|
+| Backup | full `~/.claude` + `~/.claude.json` archive in `~/claude-backups/pre-phase4-20261209-235307/`, entry count and `settings.json` verified |
+| Hop 1 (install from the worktree) | preflight, snapshot, postflight ok; `claude-doctor` clean |
+| Merge | `main` fast-forwarded `2f693c6` → `c1db86c` (no merge commit) |
+| Tests on merged `main` | `claude-setup-test` 35 OK; dashboard 60/60 |
+| Hop 2 (install from `main`) | preflight, snapshot, postflight ok; second dry run: nothing to change; no broken links |
+| Guards (installed hooks) | force push, `rm -rf ~`, `cat .env`, live-looking token: blocked; `ls`, placeholder: allowed |
+| `claude-local` gemma4:e4b | fixed a one-line bug 2/3 (one malformed tool call printed as text) |
+| `claude-local` qwen3.5:4b | 1/1 |
+| `claude-local -p` without `--permission-mode acceptEdits` | both models answered "DONE" without editing (edits refused) |
+| `claude-cloud` | `claude-opus-5-5` on the claude.ai login; no override variables left |
+| Escalation | billing prompt blocked, valid handoff written and git-excluded; Stop on a broken handoff blocked twice, then a valid fallback |
+| Dashboard | off by default; loads 13 hooks in a cloud session via `--plugin-dir`; `enabled: off` loads none |
+| Cleanup | worktree and the merged branches `overhaul/phase4`, `overhaul/local-first` removed (0 unique commits); bench detail folders lost with it (BENCHMARK.md §9) |
+

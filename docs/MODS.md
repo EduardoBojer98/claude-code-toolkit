@@ -88,7 +88,7 @@ the content.
 { "pluginConfigs": { "session-dashboard": { "options": { "band": "off", "statusLine": "on" } } } }
 ```
 
-Turning it on: cloud: `/plugin install session-dashboard --marketplace EduardoBojer98/claude-code-toolkit` (it is
+Turning it on: cloud: `/plugin install session-dashboard@claude-setup` (it is
 `false` in `enabledPlugins` by default). Local mode loads no plugins; to try it there:
 `claude-local --plugin-dir <repo>/mods/session-dashboard`.
 

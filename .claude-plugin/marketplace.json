@@ -1,5 +1,6 @@
 {
   "name": "claude-setup",
+  "description": "Mods from the claude-code-toolkit local-first Claude Code setup.",
   "owner": {
     "name": "EduardoBojer98"
   },
@@ -7,7 +8,7 @@
     {
       "name": "session-dashboard",
       "source": "./mods/session-dashboard",
-      "description": "Band above the prompt and a /dash panel: subagents (type, model, status, cost), skills and who loaded them, tokens, estimated cost, time, context, tool calls and files edited."
+      "description": "Read-only session dashboard: LOCAL/CLOUD mode band, /dash pane with activity, safety-hook log, handoff state and benchmark progress; optional status line."
     }
   ]
 }

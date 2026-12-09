@@ -103,7 +103,11 @@ claude plugin marketplace add mralaminahamed/wordpress-official-agent-skills && 
 claude mcp add --scope user --transport stdio shopify-dev-mcp -- npx -y @shopify/dev-mcp@1.18.0
 ```
 
-In a Claude Code session: `/plugin install session-dashboard --marketplace EduardoBojer98/claude-code-toolkit`.
+Session dashboard (this repo's mod, optional, off by default; [MODS.md](MODS.md)): in a Claude Code session
+`/plugin install session-dashboard@claude-setup`.
+
+ponytail (smallest-change coding mode):
+
 ```bash
 claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope user
 ```

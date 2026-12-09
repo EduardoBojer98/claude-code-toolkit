@@ -1,9 +1,9 @@
 # Migration and rollback plan
 
-State on 2026-12-09: Phase 4 is committed on branch `overhaul/phase4` in the worktree
-`~/Documents/projects/claude-setup-phase4`. The main checkout `~/Documents/projects/claude-setup` (branch
-`overhaul/local-first`) is unchanged at `2f693c6`, which is what `~/.claude` links to today. **Nothing in `~/.claude`,
-`~/.claude-local` or `~/.local/bin` has been changed.** Every step below waits for your explicit approval.
+**Done on 2026-12-10.** `main` was fast-forwarded to the Phase 4 commits (`4d57c45`, `c1db86c`) and installed in
+two hops (steps 1–5 below); `~/.claude` now links into the main checkout `~/Documents/projects/claude-setup`. A full
+backup taken before the migration is in `~/claude-backups/pre-phase4-20261209-235307/` (outside the repo; it holds
+credentials, mode 600). Steps 6–7 are still open. This file stays as the record and the rollback guide.
 
 ## Ground rules
 
@@ -24,7 +24,7 @@ State on 2026-12-09: Phase 4 is committed on branch `overhaul/phase4` in the wor
 | Apply | links, retirement of links into this **or the previous** checkout, settings merge; every change goes into `manifest.txt` (created dirs included) | any failing command rolls the run back from the manifest |
 | Postflight | every managed link resolves to its source; no dangling link into either checkout; every hook command of ours in both configs resolves | roll back, exit 1 |
 
-## Steps (need your OK)
+## Steps (1–5 done 2026-12-10; 6–7 open)
 
 | # | Step | Command | Undo |
 |---|---|---|---|
@@ -101,15 +101,18 @@ What the redesign adds that runs without the mod, all additive and safe to keep 
 
 ## Rollback
 
-Each hop is one install run with its own manifest; undo them newest first:
+Each hop is one install run with its own manifest; undo them newest first. The phase-4 worktree was removed after
+the migration, so recreate it first: hop 2's undo points the links back into it.
 ```bash
+git -C ~/Documents/projects/claude-setup worktree add ../claude-setup-phase4 c1db86c
 bash ~/Documents/projects/claude-setup/claude-code/install.sh --uninstall           # hop 2 → links back to the worktree
-bash ~/Documents/projects/claude-setup-phase4/claude-code/install.sh --uninstall    # hop 1 → your current setup
+bash ~/Documents/projects/claude-setup/claude-code/install.sh --uninstall           # hop 1 → the pre-migration setup
 ```
 Each undo removes the links that run created, puts back every link and file it moved, restores `settings.json`,
 removes dirs it created (if empty), and keeps whatever it replaced in `~/.claude/claude-setup-backups/undo-<time>/`.
 Tested in a fake home: two hops installed and undone in order restore every file and link exactly. Then, to return
 the main checkout too: `git -C ~/Documents/projects/claude-setup reset --hard 2f693c6` (asks first).
+Last resort: move `~/.claude` aside and unpack `home-claude.tar.zst` from the full backup in `~`.
 A failed install rolls itself back; the verified snapshot of the state before it stays in
 `claude-setup-backups/<time>/snapshot/` (`links.tsv`, `settings.json`, `SHA256SUMS`).
 

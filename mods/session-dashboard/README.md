@@ -27,7 +27,7 @@ Values the mod cannot verify show `Unavailable`; LOCAL sessions show no dollar f
 ## Install
 
 ```
-/plugin install session-dashboard --marketplace EduardoBojer98/claude-code-toolkit
+/plugin install session-dashboard@claude-setup
 ```
 
 Local mode loads no plugins: `claude-local --plugin-dir <repo>/mods/session-dashboard`.
