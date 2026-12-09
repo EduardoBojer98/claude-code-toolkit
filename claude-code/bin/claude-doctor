@@ -37,7 +37,11 @@ done
 for l in "$DEST"/agents/* "$DEST"/skills/* "$HOME"/.local/bin/* "$LOCAL"/* "$LOCAL"/skills/*; do
   [[ -L "$l" && ! -e "$l" && "$(readlink "$l")" == "$REPO"/* ]] && bad "stale link ${l/#$HOME/~} (run: bash claude-code/install.sh)"
 done
-for h in "$REPO"/claude-code/hooks/*.sh; do [[ -x "$h" ]] || bad "hook not executable: $h"; done
+for h in "$REPO"/claude-code/hooks/*.sh "$REPO"/claude-code/hooks/*.py; do [[ -x "$h" ]] || bad "hook not executable: $h"; done
+live="$(readlink "$DEST/hooks/claude-setup" 2>/dev/null || true)"; live="${live%/claude-code/hooks}"
+if [[ -n "$live" && -n "$(git -C "$live" status --porcelain 2>/dev/null)" ]]; then
+  bad "the live checkout ${live/#$HOME/~} has uncommitted changes: ~/.claude serves them now. Develop in a worktree."
+elif [[ -n "$live" ]]; then ok "live checkout ${live/#$HOME/~} is clean ($(git -C "$live" rev-parse --short HEAD 2>/dev/null))"; fi
 
 echo "== Cloud settings"
 if jq empty "$DEST/settings.json" 2>/dev/null; then ok "settings.json is valid JSON"; else bad "settings.json invalid"; fi

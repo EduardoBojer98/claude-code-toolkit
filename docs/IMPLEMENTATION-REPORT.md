@@ -56,6 +56,25 @@ README → one screen (+ docs/NEW-MACHINE.md). doctor.sh/test.sh → `claude-doc
 Not tested: interactive (non `-p`) sessions in either mode; the dashboard in a live session (unit tests only; local mode loads no plugins, so the `(local, $0)` label never shows in `claude-local`); qwen on escalation in the real-world set; a second
 WordPress or Astro task per model (one run each, so these are anecdotes, not rates).
 
+## Session dashboard redesign (executed 2026-12-09)
+
+Five read-only views in `mods/session-dashboard` ([MODS.md](MODS.md)); the hooks and launchers gained only
+additive state for it (`escalate.py` fields, `.handoff/sent.json`, `bench.json`).
+
+| Check | Result |
+|---|---|
+| `claude plugin test mods/session-dashboard` | 60/60 pass |
+| `claude plugin validate` (includes the TypeScript check; standalone `tsc` not installed) | passed, no warnings |
+| `claude-setup-test` (35 tests incl. installer, rollback, launchers, escalation) | pass |
+| gitleaks / security-scan | no leaks; 2 semgrep hits are the deliberate SQLi/XSS in the `security` bench fixture |
+| Guard hooks, `claude-code/settings.json` | unchanged since 4d57c45 |
+| Real terminal (staging config, `--plugin-dir`, 120 cols) | band, pane tabs Overview/Bench/Handoff, live escalation toast and copy button checked; found and fixed: `/dash` closed an unplaced auto-opened pane; handoff steps wrapped; escalation at the prompt was shown "Not validated" though the hook had validated it; status line duplicated the band; Overview cut off cost when armed; long tab labels wrapped at 70 cols. 70×30: band truncates cleanly, pane overlay shows ~10 rows (rest needs scrolling, not checked) |
+| Overhead | 13–20 ms per hook event (settle time with the mod minus the settings hook alone), one local `-p` run |
+| Migration dry-run | same changes as listed in MIGRATION-PLAN; `~/.claude/settings.json` and links byte-identical after |
+
+Not checked live: the desktop app (needs the mod enabled under `~/.claude`; covered by desktop-surface mount
+tests), a CLOUD session with the mod, pane scrolling in a short terminal.
+
 ## Open items (need your decision)
 - Commit `overhaul/phase4` and merge into the main checkout, then run the installer (MIGRATION-PLAN steps 1–3).
 - `~/.claude/settings.local.json`: drop `frontend-design` and the stale `graphify: off`.

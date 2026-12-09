@@ -23,6 +23,8 @@ Write `.handoff/HANDOFF.md` at the git root (or the current directory). Use exac
 
 Rules:
 - Facts only: commands you ran and what they printed. Write "not run" for anything you did not check.
+- `## Open` must say what is still unsolved (never "none"): that is what Claude picks up.
+- List only files that exist, as repo-relative paths in backticks.
 - No secrets, no `.env` contents.
 - Add `.handoff/` to `.git/info/exclude` if it is a git repo and the line is not there yet.
 

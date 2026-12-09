@@ -172,6 +172,9 @@ Every decision above is done as listed, with these additions found while impleme
 | (new) Cloud rules leaked into local | `~/.claude/CLAUDE.md` loads as project memory under `$HOME`; local settings exclude it (`claudeMdExcludes`) | `/context` before/after; unit test |
 | (new) Local subagents | the 4B model spawned `Agent`/`Plan` subagents on itself (885 s, no handoff); `Agent` is denied in local mode | real handoff re-run |
 | (new) Second `--uninstall` failed | the manifest lookup returned 1 under `pipefail` once an `undo-*` dir existed | reproduced in staging, fixed, unit test |
+| (new) Escalation relied on the model | gemma judged a design task "knowledge-based" and answered it (1/3 escalated); `escalate.py` now detects at prompt time and on failure loops, locks tools to the handoff, validates the file, writes a fallback | 9 unit tests; 16 real runs (ARCHITECTURE.md §3) |
+| (new) WordPress edit failure | qwen edited the wrong file, invented `post_excerpt_length`, nested the filter in a function and duplicated another; `php -l` passed. Bench task `wp-filter` (stubbed-WordPress load check) + a replay test of each mistake; local rule for WordPress hooks | unit tests; real runs (IMPLEMENTATION-REPORT.md) |
+| (new) Migration safety | the live config broke while the linked checkout was edited; installer preflight, verified snapshot, automatic rollback, postflight, two-hop install, `claude-doctor` fails on a dirty live checkout | 4 installer tests (aborts, mid-install rollback, two hops + ordered undo) |
 | Dashboard | local models priced $0 and labelled; context window from `-ctx<N>`, else 65,536 | `claude plugin test` 9/9 |
 
 The security protections are hooks and permission rules that both configs load (`claude-code/hooks` is linked

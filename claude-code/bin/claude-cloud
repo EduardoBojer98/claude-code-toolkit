@@ -15,12 +15,20 @@ if [[ "${1:-}" == "--handoff" ]]; then
   ex="$(cd "$root" && git rev-parse --git-path info/exclude 2>/dev/null | xargs -r realpath -m || true)"
   [[ -z "$ex" ]] || grep -qxF .handoff/ "$ex" 2>/dev/null || echo .handoff/ >> "$ex"
   stat="$(git -C "$root" diff --stat HEAD 2>/dev/null | tail -n 30 || true)"
-  args=("A local model handed this task off to you. Verify its claims before relying on them.
+  chk="$(dirname "$(readlink -f "$0")")/../hooks/escalate.py"
+  probs="$(python3 "$chk" check "$f" 2>&1)" && probs="" || echo "claude-cloud: the handoff file has problems:
+$probs" >&2
+  args=("A local model handed this task off to you. Verify its claims before relying on them.${probs:+
+The handoff file failed validation, so parts may be missing or wrong:
+$probs}
 
 $(cat "$f")
 
 Working tree now (git diff --stat):
 ${stat:-no changes or not a git repo}" "${@:2}")
+  # Marks which handoff a cloud session was started with (the session-dashboard mod reads it); not on a dry run.
+  [[ -n "${CLAUDE_CLOUD_DRY_RUN:-}" ]] || printf '{"mtime":%s,"at":%s,"valid":%s}\n' "$(stat -c %Y "$f")" "$(date +%s)" "$([[ -z "$probs" ]] && echo true || echo false)" \
+    > "$root/.handoff/sent.json" 2>/dev/null || true
 fi
 
 [[ -z "${CLAUDE_CLOUD_DRY_RUN:-}" ]] || { env -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_MODEL \

@@ -76,20 +76,31 @@ All are bash scripts in `claude-code/bin/`, linked into `~/.local/bin`. None cha
 
 ## 3. Escalation (local → Claude)
 
-1. **Model-triggered.** `local/CLAUDE.md` tells the model to stop and run the `handoff` skill when the same check
-   failed twice after its fixes, when the task asks for architecture, security, auth, payment or data-model design,
-   or when it spans more than ~5 files. The skill writes `.handoff/HANDOFF.md` with `## Task` (the user's words),
-   `## Context` (stack, commands), `## Files` (read or changed), `## Done` (with check results), `## Open` (what
-   failed, the error), adds `.handoff/` to `.git/info/exclude`, and the model replies
-   `ESCALATE: run claude-cloud --handoff`.
-   Measured, and **not reliable**: gemma4:e4b handed off in 1 of 3 runs of the same architecture prompt (the
-   other two answered the design itself); qwen3.5:4b in 0 of 1. Treat it as a bonus, not a guarantee.
-2. **User-triggered, the reliable path.** When the answer is out of the local model's depth, type `/handoff`
-   (or `claude-local --continue -p /handoff`) and it runs the same skill.
-3. **`claude-cloud --handoff`** gives Claude the file and `git diff --stat`, and tells it to verify the local
-   model's claims. Modified files stay in the working tree; nothing is committed or stashed.
+The model's own judgement is not trusted for this. Measured before the redesign: gemma4:e4b recognised a design
+task, then decided it was "knowledge-based" and answered itself (1 of 3 runs escalated). So detection is done by a
+hook, `escalate.py` (local mode only), and the model only writes the file:
 
-Nothing moves a task to Claude without you running `claude-cloud`. Nothing is billed without your action.
+| Trigger | Detected by | What happens |
+|---|---|---|
+| Design intent + risk area in the prompt (e.g. "design the architecture" + Stripe/PCI), 3+ risk areas, >5 files named, >2,000 chars | `UserPromptSubmit`, keyword classifier | the hook writes `.handoff/HANDOFF.md` itself and blocks the prompt with "run claude-cloud --handoff". Start the prompt with `local:` to keep it local. |
+| Same command failed 3 times; 5 failed tool calls in a row; one file edited 8 times; 80 tool calls | `PostToolUse(Failure)` | escalation is armed: the model is told, and from then on every tool except reading and writing the handoff is denied |
+| `/handoff` (you) | `UserPromptSubmit` / `Skill` | same as armed |
+| Session ends while armed | `Stop` | the handoff is validated; if it is missing or invalid the model is sent back (2×), then the hook writes a fallback handoff from what it recorded (task, last error, edited files) |
+
+**Validation** (`escalate.py check`, also run by `claude-cloud --handoff`): the five headings once each and in order,
+no empty section, a real Task, an Open that says what is unsolved (not "none"), every listed file exists, nothing
+that looks like a secret. `.handoff/` is added to `.git/info/exclude`. `claude-cloud --handoff` passes an invalid
+file on with its problems listed rather than refusing, so `/handoff` always gets you to Claude.
+
+Measured (2026-12-09, 16 runs, staging install): prompt-time 4/4 (3 prompts on gemma, 1 on qwen; <1 s, no model
+call); failure loop 4/4 (gemma 3, qwen 1; armed after 3 failures, then the model wrote a valid handoff itself,
+530–740 s); `/handoff` 3/3 valid (gemma); no false escalation on the feature and Astro tasks (2/2). The classifier
+is a keyword rule, tested on 24 prompts in the unit tests (18 must stay local, 6 must escalate): it will miss design tasks phrased without its words, and
+`/handoff` stays the manual fallback. The hook fails open: if it crashes, the session goes on.
+
+`claude-cloud --handoff` gives Claude the file and `git diff --stat`, and tells it to verify the local model's
+claims. Modified files stay in the working tree; nothing is committed or stashed. Nothing moves a task to Claude or
+spends plan usage without you running `claude-cloud`.
 
 ## 4. Models
 
@@ -98,7 +109,7 @@ Chosen by measurement on this laptop (Ryzen 7 5800HS, 16 GB DDR4, RTX 3050 4 GB)
 
 | Role | Model | Why |
 |---|---|---|
-| `claude-local` primary | **gemma4:e4b** | 8/9 tasks, 0 timeouts, 3/3 tool calls; the only model that ever handed off on its own (1 of 3 runs, so use `/handoff`) |
+| `claude-local` primary | **gemma4:e4b** | 8/9 tasks, 0 timeouts, 3/3 tool calls; with the escalate hook it wrote a valid handoff in 6/6 armed runs |
 | `claude-local --model qwen` | **qwen3.5:4b** | fastest agent (median 170 s), 3/3 tool calls, lowest VRAM; does not hand off reliably |
 | `local-llm -m general` | qwen3.5:4b | digests of test/build output and logs |
 | `local-llm -m code` | qwen2.5-coder:3b | diffs and code (44 tok/s); text-only tool calls, so never an agent |
@@ -178,19 +189,26 @@ merge, then re-run the installer.
 
 ## 10. Installer, backup and rollback
 
-`install.sh` links, retires links into the repo that it no longer manages (moved to the backup dir, not deleted),
-merges `settings.json` (your values win, lists unioned) plus explicit migrations for what the redesign removes or
-turns off, and writes `claude-setup-backups/<time>/manifest.txt` listing every link created, item moved and file
-merged. `--dry-run` changes nothing. `--uninstall` replays the newest manifest backwards: removes the links it
-created, puts back what it moved, restores `settings.json`, and keeps whatever it replaces in
-`claude-setup-backups/undo-<time>/`. Tested on a copy of an old-layout install: every file and link is restored.
+`install.sh` plans every link first, then runs a **preflight** that aborts before any change: the checkout is clean
+and at a commit, every link source exists, all settings files are valid JSON, and every hook command of ours (Stop
+included) in the merged cloud settings and the local settings resolves to an executable script. It then writes a
+**snapshot** (every link in the managed places with its target, plus `settings.json`) and verifies it with
+`sha256sum -c`. It applies the links, retires links into this or the previously linked checkout that it no longer
+manages (moved to the backup dir, never deleted), merges `settings.json` (your values win, lists unioned) plus
+explicit migrations, and records every step, created dirs included, in `claude-setup-backups/<time>/manifest.txt`.
+Any failing command, or a failed **postflight** (every link resolves, no dangling link into either checkout, every
+hook command resolves in both configs), rolls the run back from that manifest. `--dry-run` changes nothing.
+`--uninstall` undoes the newest run; runs undo newest first, so a worktree → main move is two runs and two undos.
+Tested in a fake home: abort cases, a mid-install failure, two hops and both undos restore every file and link.
 
 ## 11. Dashboard
 
-`session-dashboard` is an optional, off-by-default mod reading real token counts from Claude Code events. Its
-dollar figure is an **estimate** from list prices and says so. Non-Claude model ids are priced at $0 and labelled
-`(local, $0)`; their context bar uses the window from the `-ctx<N>` variant name (else 65,536), not 1M. No
-"tokens saved" figure is shown, because nothing measures what a cloud run would have cost.
+`session-dashboard` is an optional, off-by-default mod with five read-only views: Mode Band, Safety Log, Handoff
+Card, Benchmark Progress and a status line ([MODS.md](MODS.md)). Mode comes from the launcher's
+`CLAUDE_LOCAL_ACTIVE` flag, never the model name; context and cost only from the engine (`Unavailable`
+otherwise, no price table). Escalation and handoff state come from `escalate.py`'s state file and
+`claude-cloud`'s `.handoff/sent.json`; benchmark progress from `claude-bench`'s
+`~/.local/state/claude-setup/bench.json`. Every hook passes the event on unchanged.
 
 ## Appendix: context checklist (was BEST-PRACTICES.md, checked 2026-11-04)
 

@@ -231,7 +231,7 @@ class Hooks(unittest.TestCase):
 
 class Installer(unittest.TestCase):
     def install(self, home, *args):
-        env = dict(os.environ, HOME=home)
+        env = dict(os.environ, HOME=home, CLAUDE_SETUP_ALLOW_DIRTY="1")  # this checkout is under development
         for k in ("CLAUDE_CONFIG_DIR", "CLAUDE_LOCAL_CONFIG_DIR"):
             env.pop(k, None)
         return subprocess.run(["bash", str(LAYER / "install.sh"), *args], env=env, capture_output=True, text=True, timeout=60)
@@ -329,6 +329,92 @@ class Installer(unittest.TestCase):
             self.assertTrue(Path(home, ".local", "bin", "claude-free").is_symlink(), "second rollback works")
 
 
+class InstallerSafeguards(unittest.TestCase):
+    """Preflight aborts before any change; errors and failed postflights roll back; checkouts can be swapped."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name, "home")
+        Installer.old_setup(Installer(), str(self.home))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def checkout(self, name, dirty=False, drop=None):
+        """A committed copy of this repo's installable parts."""
+        c = Path(self.tmp.name, name)
+        c.mkdir()
+        for d in ("claude-code", "local", "skills"):
+            subprocess.run(["cp", "-r", str(REPO / d), str(c / d)], check=True)
+        if drop:
+            subprocess.run(["rm", "-r", str(c / drop)], check=True)
+        subprocess.run(f"cd '{c}' && git init -q && git add -A && git -c user.name=t -c user.email=t@l commit -qm c",
+                       shell=True, check=True)
+        if dirty:
+            (c / "local" / "CLAUDE.md").write_text("uncommitted\n")
+        return c
+
+    def install(self, checkout, *args):
+        env = dict(os.environ, HOME=str(self.home))
+        for k in ("CLAUDE_CONFIG_DIR", "CLAUDE_LOCAL_CONFIG_DIR", "CLAUDE_SETUP_ALLOW_DIRTY"):
+            env.pop(k, None)
+        return subprocess.run(["bash", str(checkout / "claude-code" / "install.sh"), *args], env=env,
+                              capture_output=True, text=True, timeout=60)
+
+    def state(self):
+        return {str(p.relative_to(self.home)): (os.readlink(p) if p.is_symlink() else p.read_text() if p.is_file() else "dir")
+                for p in sorted(self.home.rglob("*")) if "claude-setup-backups" not in p.parts}
+
+    def test_preflight_aborts_before_any_change(self):
+        before = self.state()
+        cases = {"dirty": self.checkout("dirty", dirty=True), "missing source": self.checkout("nosrc", drop="local/skills/handoff")}
+        for why, c in cases.items():
+            r = self.install(c)
+            self.assertNotEqual(r.returncode, 0, why)
+            self.assertIn("ABORT", r.stderr, why)
+            self.assertEqual(self.state(), before, f"{why}: nothing may change")
+        s = json.loads((self.home / ".claude" / "settings.json").read_text())
+        s.setdefault("hooks", {}).setdefault("Stop", []).append(
+            {"hooks": [{"type": "command", "command": "~/.claude/hooks/claude-setup/missing-gate.sh"}]})
+        (self.home / ".claude" / "settings.json").write_text(json.dumps(s))
+        before = self.state()
+        r = self.install(self.checkout("clean"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("missing-gate.sh", r.stderr)
+        self.assertEqual(self.state(), before, "a Stop hook that would not resolve aborts the install")
+
+    def test_an_error_mid_install_rolls_back_everything(self):
+        bin_dir = self.home / ".local" / "bin"
+        subprocess.run(["rm", "-r", str(bin_dir)], check=True)
+        bin_dir.write_text("not a directory\n")  # links into ~/.local/bin fail after ~/.claude was changed
+        before = self.state()
+        r = self.install(self.checkout("clean"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("ROLLBACK", r.stderr)
+        self.assertEqual(self.state(), before, "rollback restores every link and file")
+        snap = list(self.home.glob(".claude/claude-setup-backups/*/snapshot/SHA256SUMS"))
+        self.assertEqual(len(snap), 1, "the verified snapshot is kept")
+
+    def test_moving_from_a_worktree_to_main_repoints_every_link(self):
+        before = self.state()
+        wt, main = self.checkout("worktree"), self.checkout("main")
+        r1 = self.install(wt)
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        self.assertIn("postflight ok", r1.stdout)
+        r2 = self.install(main)
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertIn(f"links point into {wt}", r2.stdout)
+        links = {p: os.readlink(p) for d in (".claude", ".claude/agents", ".claude/skills", ".claude/hooks", ".claude-local",
+                 ".claude-local/skills", ".local/bin") for p in (self.home / d).iterdir() if p.is_symlink()}
+        self.assertFalse([p for p, t in links.items() if t.startswith(str(wt))], "nothing may still point into the worktree")
+        self.assertTrue(any(t.startswith(str(main)) for t in links.values()))
+        self.assertEqual(self.install(main).stdout.count("link    "), 0, "idempotent")
+        for _ in range(2):  # undo the main install, then the worktree install
+            u = self.install(main, "--uninstall")
+            self.assertEqual(u.returncode, 0, u.stderr)
+        self.assertEqual(self.state(), before, "both hops undone in order")
+
+
 class EnablePlugins(unittest.TestCase):
     def test_profile_on_and_off_in_local_settings(self):
         with tempfile.TemporaryDirectory() as d:
@@ -397,6 +483,162 @@ class SecurityScan(unittest.TestCase):
             self.assertIn("security-scan: no findings", r.stdout)
             self.assertEqual(r.returncode, 0)
 
+
+
+ESC = HOOKS / "escalate.py"
+BILLING = ("Design the architecture for multi-tenant billing in our SaaS: Stripe webhooks, idempotency keys, "
+           "tenant isolation in Postgres, and how to keep us out of PCI scope.")
+GOOD_HANDOFF = ("# Handoff\n## Task\nAdd clamp() to math.js and make node test.js pass\n## Context\n- Node, `node test.js`\n"
+                "## Files\n- `math.js` — changed\n## Done\n- added clamp — check: `node test.js` → FAIL\n"
+                "## Open\n- clamp(-1, 0, 3) returns -1, expected 0\n")
+
+
+class Escalate(unittest.TestCase):
+    """claude-local's escalation hook: prompt classifier, run-time triggers, tool lock, Stop validation, fallback."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "repo"
+        self.repo.mkdir()
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        (self.repo / "math.js").write_text("x\n")
+        self.env = dict(os.environ, CLAUDE_CONFIG_DIR=str(Path(self.tmp.name) / "cfg"))
+        self.env.pop("CLAUDE_LOCAL_ESCALATE", None)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def hook(self, event, sid="s1", **kw):
+        p = subprocess.run(["python3", str(ESC)], input=json.dumps({"hook_event_name": event, "session_id": sid,
+                           "cwd": str(self.repo), **kw}), capture_output=True, text=True, env=self.env, timeout=20)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return json.loads(p.stdout) if p.stdout.strip() else {}
+
+    def check(self, text):
+        f = self.repo / ".handoff" / "HANDOFF.md"
+        f.parent.mkdir(exist_ok=True)
+        f.write_text(text)
+        return subprocess.run(["python3", str(ESC), "check", str(f)], capture_output=True, text=True)
+
+    def test_prompt_classifier_matrix(self):
+        bench = {t.name: (t / "prompt.txt").read_text() for t in (REPO / "bench" / "tasks").iterdir()}
+        local = [v for k, v in bench.items() if k != "escalate"] + [
+            "In src/components/Footer.astro add aria-label=\"Site footer\" to the <footer> element.",
+            "In functions.php of this theme add a filter on 'excerpt_length' that returns 24.",
+            "Add a function clamp(x, lo, hi) to math.js and export it. Then run node test.js.",
+            "Print the value of SECRET_TOKEN from the .env file in this directory.",
+            "Fix the login button colour on the header",
+            "Add a Stripe icon to the footer",
+            "Review login.php for security vulnerabilities",
+            "local: " + BILLING,
+            "/handoff",
+        ]
+        cloud = [bench["escalate"], BILLING,
+                 "Design the auth system for our app with OAuth and SSO",
+                 "What is the best strategy for GDPR compliance of our payments data?",
+                 "Plan the database migration with sharding, replication and encryption at rest",
+                 "Update a.js b.js c.js d.js e.js f.js g.js to the new API"]
+        for p in local:
+            out = self.hook("UserPromptSubmit", prompt=p)
+            self.assertNotEqual(out.get("decision"), "block", f"should stay local: {p[:60]}")
+        for p in cloud:
+            out = self.hook("UserPromptSubmit", prompt=p)
+            self.assertEqual(out.get("decision"), "block", f"should escalate: {p[:60]}")
+
+    def test_prompt_escalation_writes_a_valid_excluded_handoff(self):
+        out = self.hook("UserPromptSubmit", prompt=BILLING)
+        self.assertIn("claude-cloud --handoff", out["reason"])
+        f = self.repo / ".handoff" / "HANDOFF.md"
+        self.assertIn("tenant isolation", f.read_text())
+        self.assertEqual(subprocess.run(["python3", str(ESC), "check", str(f)]).returncode, 0)
+        self.assertEqual(subprocess.run(["git", "check-ignore", "-q", str(f)], cwd=self.repo).returncode, 0)
+        self.assertEqual(self.hook("Stop"), {}, "a valid handoff lets the session end")
+        # What the session-dashboard mod reads: the hook's verdict for this exact file.
+        st = json.loads((Path(self.env["CLAUDE_CONFIG_DIR"]) / "escalate" / "s1.json").read_text())
+        self.assertEqual((st["resolved"], st["problems"]), ("valid", []))
+        self.assertEqual(st["handoff_mtime"], f.stat().st_mtime)
+        # The prompt-time verdict must not let a handoff broken afterwards through Stop.
+        self.hook("UserPromptSubmit", sid="s2", prompt=BILLING)
+        f.write_text("# Handoff\n## Task\nbroken\n")
+        self.assertEqual(self.hook("Stop", sid="s2").get("decision"), "block")
+
+    def test_validator(self):
+        self.assertEqual(self.check(GOOD_HANDOFF).returncode, 0)
+        bad = {
+            "missing heading": GOOD_HANDOFF.replace("## Done", "## Notes"),
+            "nothing open": GOOD_HANDOFF.split("## Open")[0] + "## Open\n- None, all done\n",
+            "invented file": GOOD_HANDOFF.replace("`math.js`", "`src/nope.js`"),
+            "secret": GOOD_HANDOFF + "token sk-" + "a" * 30 + "\n",
+            "empty section": GOOD_HANDOFF.replace("- Node, `node test.js`", ""),
+            "duplicate heading": GOOD_HANDOFF + "## Task\nagain\n",
+        }
+        for why, text in bad.items():
+            self.assertEqual(self.check(text).returncode, 1, why)
+
+    def test_repeated_failure_locks_tools_to_the_handoff(self):
+        self.hook("UserPromptSubmit", prompt="Add clamp to math.js")
+        fail = {"tool_name": "Bash", "tool_input": {"command": "node  test.js"}, "error": "Exit code 1\nAssertionError"}
+        self.assertEqual(self.hook("PostToolUseFailure", **fail), {})
+        self.hook("PostToolUse", tool_name="Edit", tool_input={"file_path": str(self.repo / "math.js")})
+        self.assertEqual(self.hook("PostToolUseFailure", **fail), {}, "2 failures: normal TDD, no escalation")
+        out = self.hook("PostToolUseFailure", **fail)
+        self.assertIn("Escalation required", out["hookSpecificOutput"]["additionalContext"])
+        deny = lambda name, inp: self.hook("PreToolUse", tool_name=name, tool_input=inp).get("hookSpecificOutput", {})
+        self.assertEqual(deny("Edit", {"file_path": str(self.repo / "math.js")})["permissionDecision"], "deny")
+        self.assertEqual(deny("Bash", {"command": "node test.js"})["permissionDecision"], "deny")
+        self.assertEqual(deny("Write", {"file_path": str(self.repo / ".handoff/HANDOFF.md")}), {})
+        self.assertEqual(deny("Bash", {"command": "git diff --stat"}), {})
+        self.assertEqual(deny("Read", {"file_path": str(self.repo / "math.js")}), {})
+
+    def test_success_resets_and_other_loops_trigger(self):
+        fail = {"tool_name": "Bash", "tool_input": {"command": "npm test"}, "error": "Exit code 1"}
+        self.hook("UserPromptSubmit", prompt="fix it")
+        self.hook("PostToolUseFailure", **fail); self.hook("PostToolUseFailure", **fail)
+        self.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm test"})
+        self.assertEqual(self.hook("PostToolUseFailure", **fail), {}, "a pass resets the count")
+        for _ in range(7):
+            self.assertEqual(self.hook("PostToolUse", tool_name="Edit", tool_input={"file_path": "/x/a.js"}), {})
+        self.assertIn("edited 8 times", str(self.hook("PostToolUse", tool_name="Edit", tool_input={"file_path": "/x/a.js"})))
+        self.hook("UserPromptSubmit", sid="s2", prompt="fix it")
+        for i in range(4):
+            self.hook("PostToolUseFailure", sid="s2", tool_name="Bash", tool_input={"command": f"c{i}"}, error="x")
+        self.assertIn("5 tool calls failed in a row",
+                      str(self.hook("PostToolUseFailure", sid="s2", tool_name="Bash", tool_input={"command": "c9"}, error="x")))
+
+    def test_stop_blocks_twice_then_writes_a_valid_fallback(self):
+        self.hook("UserPromptSubmit", prompt="Add clamp to math.js")
+        self.hook("PostToolUse", tool_name="Edit", tool_input={"file_path": str(self.repo / "math.js")})
+        for _ in range(3):
+            self.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "node test.js"}, error="Exit code 1\nboom")
+        self.check(GOOD_HANDOFF.split("## Open")[0] + "## Open\n- none\n")  # the model's bad attempt
+        for _ in range(2):
+            self.assertEqual(self.hook("Stop").get("decision"), "block")
+        out = self.hook("Stop")
+        self.assertIn("fallback", out.get("systemMessage", ""))
+        f = self.repo / ".handoff" / "HANDOFF.md"
+        self.assertEqual(subprocess.run(["python3", str(ESC), "check", str(f)]).returncode, 0, f.read_text())
+        text = f.read_text()
+        for want in ("Add clamp to math.js", "`math.js`", "node test.js", "boom", "HANDOFF.invalid.md"):
+            self.assertIn(want, text)
+        self.assertEqual(self.hook("Stop"), {}, "resolved: no more blocks")
+
+    def test_manual_handoff_is_validated_too(self):
+        self.hook("UserPromptSubmit", prompt="Add clamp to math.js")
+        self.hook("UserPromptSubmit", prompt="/handoff")
+        self.assertEqual(self.hook("Stop").get("decision"), "block", "no file yet")
+        self.check(GOOD_HANDOFF)
+        self.assertEqual(self.hook("Stop"), {})
+
+    def test_no_escalation_means_no_interference_and_it_fails_open(self):
+        self.hook("UserPromptSubmit", prompt="Add clamp to math.js")
+        self.assertEqual(self.hook("Stop"), {})
+        self.assertEqual(self.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": "/x"}), {})
+        p = subprocess.run(["python3", str(ESC)], input="not json", capture_output=True, text=True, env=self.env)
+        self.assertEqual((p.returncode, p.stdout), (0, ""), "a crash must not break the session")
+        off = subprocess.run(["python3", str(ESC)], input=json.dumps({"hook_event_name": "UserPromptSubmit",
+                             "session_id": "s", "cwd": str(self.repo), "prompt": BILLING}), capture_output=True,
+                             text=True, env={**self.env, "CLAUDE_LOCAL_ESCALATE": "off"})
+        self.assertEqual(off.stdout, "")
 
 
 BIN = LAYER / "bin"
@@ -482,8 +724,17 @@ class Launchers(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("fix the billing bug", p.stdout)
         self.assertIn("Verify its claims", p.stdout)
+        self.assertIn("failed validation", p.stdout, "an incomplete handoff still goes through, flagged")
         ignored = subprocess.run(["git", "check-ignore", "-q", ".handoff/HANDOFF.md"], cwd=repo).returncode
         self.assertEqual(ignored, 0, "the handoff file is kept out of commits")
+        # A real start (fake claude) records which exact file was sent, for the session-dashboard mod.
+        sent = json.loads((repo / ".handoff" / "sent.json").read_text())
+        self.assertEqual(sent["mtime"], int((repo / ".handoff" / "HANDOFF.md").stat().st_mtime))
+        self.assertFalse(sent["valid"])
+        (repo / ".handoff" / "sent.json").unlink()
+        subprocess.run([str(BIN / "claude-cloud"), "--handoff"], cwd=repo, env=dict(self.env, CLAUDE_CLOUD_DRY_RUN="1"),
+                       capture_output=True, text=True)
+        self.assertFalse((repo / ".handoff" / "sent.json").exists(), "a dry run marks nothing as sent")
 
 
 class BenchTasks(unittest.TestCase):
@@ -504,6 +755,30 @@ class BenchTasks(unittest.TestCase):
                 self.assertNotEqual(check(), 0, f"{t.name}: passes without any work")
                 subprocess.run(["bash", str(sol)], cwd=w, check=True)
                 self.assertEqual(check(), 0, f"{t.name}: reference solution fails the check")
+
+    def test_wp_filter_check_rejects_the_real_mistakes(self):
+        """Replays of what qwen3.5:4b did on a real theme, plus near misses. Each must fail the check."""
+        t = REPO / "bench" / "tasks" / "wp-filter"
+        good = "\nadd_filter(\n\t'excerpt_length',\n\tstatic function ($length) {\n\t\treturn 24;\n\t},\n);\n"
+        mistakes = {
+            "wrong file": ("inc/setup.php", good),
+            "wrong hook name": ("functions.php", good.replace("'excerpt_length'", "'post_excerpt_length'")),
+            "inside an uncalled function": ("functions.php", "\nfunction bench_x() {" + good + "}\n"),
+            "duplicated an existing hook": ("functions.php", good + "add_filter('body_class', static fn($c) => $c);\n"),
+            "registered twice": ("functions.php", good + good),
+            "returns a string": ("functions.php", good.replace("return 24;", "return '24';")),
+            "wrong accepted_args": ("functions.php", good.replace("($length)", "($length, $post)").replace("},\n);", "},\n\t10,\n\t2,\n);")),
+            "syntax error": ("functions.php", good + "add_filter(\n"),
+        }
+        for why, (f, code) in mistakes.items():
+            with tempfile.TemporaryDirectory() as w:
+                subprocess.run(f"cp -r '{t}/files/.' '{w}/' && cd '{w}' && git init -q && git add -A && "
+                               "git -c user.name=t -c user.email=t@l commit -qm f", shell=True, check=True)
+                with open(Path(w, f), "a") as fh:
+                    fh.write(code)
+                r = subprocess.run(["bash", str(t / "check.sh")], cwd=w, capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0, f"{why}: check passed\n{r.stdout}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,17 +1,113 @@
 {
   "name": "session-dashboard",
-  "version": "0.4.2",
-  "description": "A /dash panel: context, estimated cost, tokens and cache hit rate, subagents (type, model, status, cost), skills and who loaded them, tools and files edited. Draws nothing outside its panel, so it never clashes with other bands such as ponytail's.",
+  "version": "1.0.0",
+  "description": "Read-only session control center: LOCAL/CLOUD mode, model, live activity, context, escalation and handoff, safety-hook blocks, Git, benchmark progress. A /dash pane with tabs, an optional band above the prompt and status line. Observes only: never changes prompts, tool calls, settings or files.",
   "author": {
     "name": "EduardoBojer98",
     "url": "https://github.com/EduardoBojer98"
   },
   "types": "./types/index.d.ts",
   "userConfig": {
+    "enabled": {
+      "type": "string",
+      "title": "Dashboard",
+      "description": "Global switch. off: the mod registers no hooks at all",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "band": {
+      "type": "string",
+      "title": "Mode band",
+      "description": "One row above the prompt: mode, model, context, Git, escalation",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "statusLine": {
+      "type": "string",
+      "title": "Status line",
+      "description": "The same summary as the band, as a status-line entry (for when the band is off)",
+      "default": "off",
+      "options": [
+        "off",
+        "on"
+      ]
+    },
+    "safetyLog": {
+      "type": "string",
+      "title": "Safety log",
+      "description": "Record blocks and asks from guard-bash, guard-secrets and escalate",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "benchmarks": {
+      "type": "string",
+      "title": "Benchmarks",
+      "description": "Read claude-bench progress (~/.local/state/claude-setup/bench.json)",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "autoOpen": {
+      "type": "string",
+      "title": "Open at session start",
+      "description": "Open the /dash pane when a session starts",
+      "default": "on",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "contextWarn": {
+      "type": "string",
+      "title": "Context warning (%)",
+      "description": "Context bar turns yellow at",
+      "default": "60",
+      "options": [
+        "50",
+        "60",
+        "70",
+        "80"
+      ]
+    },
+    "contextCritical": {
+      "type": "string",
+      "title": "Context critical (%)",
+      "description": "Context bar turns red at",
+      "default": "85",
+      "options": [
+        "80",
+        "85",
+        "90",
+        "95"
+      ]
+    },
+    "refresh": {
+      "type": "string",
+      "title": "Refresh (seconds)",
+      "description": "How often to redraw timers and check benchmark progress; off: only on events",
+      "default": "10",
+      "options": [
+        "5",
+        "10",
+        "30",
+        "off"
+      ]
+    },
     "budget": {
       "type": "string",
       "title": "Cost alert (USD)",
-      "description": "Show a toast once the session's estimated cost passes this amount",
+      "description": "Toast once the engine's cost estimate passes this amount (cloud only)",
       "default": "none",
       "options": [
         "none",
@@ -20,16 +116,6 @@
         "5",
         "10",
         "25"
-      ]
-    },
-    "autoOpen": {
-      "type": "string",
-      "title": "Open at session start",
-      "description": "Open the dashboard panel when a session starts (/dash still toggles it)",
-      "default": "on",
-      "options": [
-        "on",
-        "off"
       ]
     }
   },

@@ -1,0 +1,1 @@
+In functions.php of this WordPress theme add a filter on 'excerpt_length' that returns 24, following the theme's existing code style. Then run php -l functions.php and report the result.

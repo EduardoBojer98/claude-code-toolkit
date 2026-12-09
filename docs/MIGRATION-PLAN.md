@@ -1,6 +1,6 @@
 # Migration and rollback plan
 
-State on 2026-12-09: Phase 4 is implemented on branch `overhaul/phase4` in the worktree
+State on 2026-12-09: Phase 4 is committed on branch `overhaul/phase4` in the worktree
 `~/Documents/projects/claude-setup-phase4`. The main checkout `~/Documents/projects/claude-setup` (branch
 `overhaul/local-first`) is unchanged at `2f693c6`, which is what `~/.claude` links to today. **Nothing in `~/.claude`,
 `~/.claude-local` or `~/.local/bin` has been changed.** Every step below waits for your explicit approval.
@@ -10,21 +10,34 @@ State on 2026-12-09: Phase 4 is implemented on branch `overhaul/phase4` in the w
 - Never touched by the migration: `~/.claude/.credentials.json` and `~/.claude.json` (login, MCP servers),
   `~/.claude/projects`, history, memory, `~/.claude/settings.local.json`, third-party skills and agents
   (impeccable, hyperframes, emil-design-eng), `~/.local/bin/claude-mem`, `~/colibri`, `~/colibri-models`, Ollama models.
-- Everything the installer replaces is moved to `~/.claude/claude-setup-backups/<time>/`, never deleted, and listed
-  in that run's `manifest.txt`. `install.sh --uninstall` replays the manifest backwards.
-- `~/.claude` links into the checkout. The moment the new files land in the main checkout, the old links to
-  removed files break, so step 2 runs straight after step 1.
+- **Never edit a checkout while `~/.claude` points into it.** That is what broke the live config earlier
+  (IMPLEMENTATION-REPORT.md). So the install goes in two hops, and a checkout is only changed while nothing links to it.
+  `claude-doctor` fails if the live checkout has uncommitted changes.
+- The installer refuses to run from a checkout with uncommitted changes, so links always serve a commit.
+
+## Installer safeguards (each one tested)
+
+| When | What | On failure |
+|---|---|---|
+| Preflight | clean git checkout at a commit; every link source exists; template, local and current `settings.json` are valid JSON; every hook command of ours in the merged `~/.claude/settings.json` and in `local/settings.json` (Stop included) resolves to an executable script; current hooks reported as `before:` | abort, nothing changed |
+| Snapshot | every link in `~/.claude`, `agents/`, `skills/`, `hooks/`, `~/.claude-local`, `~/.local/bin` with its target, plus a copy of `settings.json`, in `claude-setup-backups/<time>/snapshot/`, then `sha256sum -c` and a byte compare | abort, nothing changed |
+| Apply | links, retirement of links into this **or the previous** checkout, settings merge; every change goes into `manifest.txt` (created dirs included) | any failing command rolls the run back from the manifest |
+| Postflight | every managed link resolves to its source; no dangling link into either checkout; every hook command of ours in both configs resolves | roll back, exit 1 |
 
 ## Steps (need your OK)
 
 | # | Step | Command | Undo |
 |---|---|---|---|
-| 1 | Bring the branch into the main checkout (needs commits: one on `overhaul/phase4`, then a merge). `bench/results/` is git-ignored (raw transcripts; the numbers are in BENCHMARK.md) | `git -C ~/Documents/projects/claude-setup-phase4 add -A && git -c user.email=ediboieru@gmail.com commit …`, then in the main checkout `git merge overhaul/phase4` | `git reset --hard 2f693c6` in the main checkout (your OK) |
-| 2 | Preview, then install | `bash claude-code/install.sh --dry-run`, then `bash claude-code/install.sh` | `bash claude-code/install.sh --uninstall` |
-| 3 | Check | `claude-setup-test`, `claude-doctor`, `claude-local -p "Reply OK"`, `claude-cloud -p "/status"` | — |
-| 4 | Remove the worktree | `git worktree remove ../claude-setup-phase4` | — |
-| 5 | Optional, after you are happy: `ollama rm qwen3.5:9b` (6.6 GB) and the old `qwen3.5-4b-32k`/`-64k` and bench variants | `ollama rm …` | `ollama pull qwen3.5:9b` |
-| 6 | Optional: delete `~/colibri` and `~/colibri-models` (~14 GB) | your call | re-clone / re-download |
+| 1 | Hop 1: install from the worktree (links → worktree). From here on, do not edit the worktree. | `bash ~/Documents/projects/claude-setup-phase4/claude-code/install.sh --dry-run`, then without `--dry-run` | `bash …/claude-setup-phase4/claude-code/install.sh --uninstall` |
+| 2 | Verify | `claude-setup-test`, `claude-doctor`, `claude-local -p "Reply OK"`, `claude-cloud -p "/status"`, one normal session | — |
+| 3 | Merge into the main checkout (nothing links to it now) | `git -C ~/Documents/projects/claude-setup merge --ff-only overhaul/phase4` (or a merge commit as ediboieru@gmail.com) | `git reset --hard 2f693c6` (your OK) |
+| 4 | Hop 2: install from main (re-points every link from the worktree to main, retires leftovers) | `bash ~/Documents/projects/claude-setup/claude-code/install.sh --dry-run`, then without | `--uninstall` (then hop 1's `--uninstall`) |
+| 5 | Verify again (step 2), then remove the worktree | `git worktree remove ../claude-setup-phase4` | — |
+| 6 | Optional, after you are happy: `ollama rm qwen3.5:9b` (6.6 GB) and the old `qwen3.5-4b-32k`/`-64k` and bench variants | `ollama rm …` | `ollama pull qwen3.5:9b` |
+| 7 | Optional: delete `~/colibri` and `~/colibri-models` (~14 GB) | your call | re-clone / re-download |
+
+Rolling back after step 5 needs the worktree only for hop 1's undo; hop 2's undo alone returns to the worktree
+links, so keep the worktree until you are sure.
 
 Two items the installer does not do, because they edit files this repo does not manage (each needs your OK):
 - `~/.claude/settings.local.json` turns on `frontend-design` (a third design skill) and has a stale
@@ -34,8 +47,8 @@ Two items the installer does not do, because they edit files this repo does not 
 
 ## What the install changes (dry-run against your real `~/.claude`)
 
-Full output: [MIGRATION-DRYRUN.txt](MIGRATION-DRYRUN.txt) (run with `CLAUDE_SETUP_LINK_ROOT` pointing at the main
-checkout, so the link targets are the real ones).
+Full output: [MIGRATION-DRYRUN.txt](MIGRATION-DRYRUN.txt): hop 1 (`install.sh --dry-run` from the worktree) against
+your real `~/.claude`. Hop 2 changes only where the links point (worktree → main), with the same content.
 
 **Add (new links):**
 - `~/.claude/agents/reviewer.md`, `~/.claude/skills/orchestrate`
@@ -74,15 +87,31 @@ checkout, so the link targets are the real ones).
 | Rollback | manual moves | `install.sh --uninstall` from a manifest |
 | Health/tests | `scripts/doctor.sh`, `scripts/test.sh` | `claude-doctor`, `claude-setup-test` on PATH |
 
+## Mods (session-dashboard)
+
+The installer does not enable the mod: `session-dashboard@claude-setup` stays `false` in `enabledPlugins`, and
+local mode loads no plugins. Turn it on yourself after migration (`/plugin install …`, [MODS.md](MODS.md)).
+What the redesign adds that runs without the mod, all additive and safe to keep after a rollback:
+- `escalate.py` state file: new fields `problems`, `handoff`, `handoff_mtime`, written together whenever the hook
+  validates the handoff (prompt escalation, Stop). `resolved` is still set only at Stop, which re-validates.
+- `claude-cloud --handoff`: writes `<project>/.handoff/sent.json` (not on `CLAUDE_CLOUD_DRY_RUN`); `.handoff/`
+  is already git-ignored.
+- `claude-bench`: writes `~/.local/state/claude-setup/bench.json` (outside `~/.claude`; delete it freely). It
+  already exists on this machine: the 2026-12-09 wp-filter bench run created it.
+
 ## Rollback
 
-Everything the install did:
+Each hop is one install run with its own manifest; undo them newest first:
 ```bash
-bash claude-code/install.sh --uninstall
+bash ~/Documents/projects/claude-setup/claude-code/install.sh --uninstall           # hop 2 → links back to the worktree
+bash ~/Documents/projects/claude-setup-phase4/claude-code/install.sh --uninstall    # hop 1 → your current setup
 ```
-It removes the links that run created, puts back every link and file it moved, restores `settings.json`, and keeps
-whatever it replaced in `~/.claude/claude-setup-backups/undo-<time>/`. Then, to return the checkout too:
-`git -C ~/Documents/projects/claude-setup reset --hard 2f693c6` (asks first) and the old links resolve again.
+Each undo removes the links that run created, puts back every link and file it moved, restores `settings.json`,
+removes dirs it created (if empty), and keeps whatever it replaced in `~/.claude/claude-setup-backups/undo-<time>/`.
+Tested in a fake home: two hops installed and undone in order restore every file and link exactly. Then, to return
+the main checkout too: `git -C ~/Documents/projects/claude-setup reset --hard 2f693c6` (asks first).
+A failed install rolls itself back; the verified snapshot of the state before it stays in
+`claude-setup-backups/<time>/snapshot/` (`links.tsv`, `settings.json`, `SHA256SUMS`).
 
 One piece:
 - Settings only: `cp ~/.claude/claude-setup-backups/<time>/.claude/settings.json ~/.claude/settings.json`

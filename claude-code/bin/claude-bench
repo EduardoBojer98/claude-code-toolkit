@@ -38,7 +38,18 @@ mkdir -p "$REPO/bench/results"
 LABEL="${BENCH_LABEL:-$BACKEND}"  # e.g. two builds of one server at the same URL
 OUT="$REPO/bench/results/$(date +%Y%m%d-%H%M%S)-${LABEL//[^A-Za-z0-9_-]/_}.jsonl"
 ART="${OUT%.jsonl}"   # per-task artifacts
-WORK="$(mktemp -d)"; trap 'kill "${SAMPLER:-}" 2>/dev/null; rm -rf "$WORK"' EXIT
+# Live progress for the session-dashboard mod: one small JSON file, replaced atomically (never read back here).
+STATUS="${XDG_STATE_HOME:-$HOME/.local/state}/claude-setup/bench.json"; mkdir -p "${STATUS%/*}"
+STARTED=$(date +%s) MODELS="$*" DONE=0
+status() {  # state [model] [task]
+  jq -nc --arg s "$1" --arg m "${2:-}" --arg t "${3:-}" --arg out "$OUT" --arg ms "$MODELS" --arg ts "$TASKS" \
+    --argjson timeout "$TIMEOUT" --argjson started "$STARTED" --argjson now "$(date +%s)" \
+    '{state:$s, model:$m, task:$t, out:$out, models:[$ms|splits("\\s+")|select(.!="")],
+      tasks:[$ts|splits("\\s+")|select(.!="")], timeout:$timeout, started:$started, updated:$now}' \
+    > "$STATUS.tmp" 2>/dev/null && mv -f "$STATUS.tmp" "$STATUS" 2>/dev/null || true
+}
+WORK="$(mktemp -d)"; trap 'kill "${SAMPLER:-}" 2>/dev/null; rm -rf "$WORK"; (( DONE )) || status interrupted' EXIT
+status running
 
 # Throwaway copy of the real local config (lean CLAUDE.md, handoff skill, guard hooks): the bench tests the
 # setup you use, without touching ~/.claude-local.
@@ -75,6 +86,7 @@ for m in "$@"; do
     || { echo "skip $m: $(cat "$WORK/resolve.err")" >&2; continue; }
   url="$(sed -E 's/.*url=([^ ]+).*/\1/' <<<"$resolved")"; id="$(sed -E 's/.*model=([^ ]+).*/\1/' <<<"$resolved")"
   echo "== $m ($id at $url)" >&2
+  status running "$m" probe
 
   start_sampler
   probe="$(python3 "$REPO/bench/probe.py" "$url" "$id" 2>&1)"
@@ -88,13 +100,13 @@ for m in "$@"; do
       dir="$REPO/bench/tasks/$t"; [[ -f "$dir/prompt.txt" ]] || continue
       w="$WORK/task-$t"; rm -rf "$w"; mkdir -p "$w"; cp -r "$dir/files/." "$w/"
       git -C "$w" init -q && git -C "$w" add -A && git -C "$w" -c user.name=bench -c user.email=bench@localhost commit -qm fixture
-      a="$ART/${m//[^A-Za-z0-9._-]/_}/$t"; mkdir -p "$a"
+      a="$ART/${m//[^A-Za-z0-9._-]/_}/$t"; mkdir -p "$a"; status running "$m" "$t"
       start_sampler; s=$(date +%s)
       # stream-json writes each message as it happens, so a timeout still leaves the partial transcript.
       (cd "$w" && timeout "$TIMEOUT" "$HERE/claude-local" --backend "$BACKEND" --model "$m" --ctx "$CTX" \
         -p "$(cat "$dir/prompt.txt")" --permission-mode acceptEdits --output-format stream-json --verbose \
         --allowedTools Read Edit Write Glob Grep Skill "Bash(node *)" "Bash(ls *)" "Bash(cat *)" "Bash(grep *)" \
-          "Bash(find *)" "Bash(jq *)" "Bash(mkdir *)" "Bash(git diff *)" "Bash(git status *)" \
+          "Bash(find *)" "Bash(jq *)" "Bash(mkdir *)" "Bash(php -l *)" "Bash(git diff *)" "Bash(git status *)" \
         < /dev/null > "$a/stream.jsonl" 2> "$a/stderr.txt"); rc=$?
       secs=$(( $(date +%s) - s )); res="$(stop_sampler)"; cp "$WORK/res" "$a/resources.txt"
       jq -cR 'fromjson? // empty' "$a/stream.jsonl" > "$WORK/msgs.jsonl"  # drops a line cut off by the timeout
@@ -126,6 +138,7 @@ for m in "$@"; do
   [[ "$BACKEND" == ollama ]] && ollama stop "$id" >/dev/null 2>&1
 done
 
+DONE=1; status done
 echo >&2; echo "results: $OUT" >&2
 jq -rs '[.[] | select(.kind=="task")] | group_by(.backend + " " + .model)[] |
   "\(.[0].backend)\t\(.[0].model)\t\(map(select(.pass)) | length)/\(length) pass\tmedian \(map(.secs) | sort | .[length/2|floor])s\t\(group_by(.outcome) | map("\(.[0].outcome)=\(length)") | join(" "))"' "$OUT"

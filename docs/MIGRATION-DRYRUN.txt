@@ -1,84 +1,143 @@
-ok      ~/.claude/CLAUDE.md
-ok      ~/.claude/agents/Explore.md
-ok      ~/.claude/agents/implementer.md
-ok      ~/.claude/agents/qa.md
-ok      ~/.claude/agents/researcher.md
-would: mkdir -p ~/.claude/agents
-would: ln -s ~/Documents/projects/claude-setup/claude-code/agents/reviewer.md ~/.claude/agents/reviewer.md
-link    ~/.claude/agents/reviewer.md -> ~/Documents/projects/claude-setup/claude-code/agents/reviewer.md
-ok      ~/.claude/hooks/claude-setup
-ok      ~/.claude/skills/debug
-would: mkdir -p ~/.claude/skills
-would: ln -s ~/Documents/projects/claude-setup/claude-code/skills/orchestrate ~/.claude/skills/orchestrate
-link    ~/.claude/skills/orchestrate -> ~/Documents/projects/claude-setup/claude-code/skills/orchestrate
-ok      ~/.claude/skills/local-models
-ok      ~/.claude/skills/web-dev-standards
-would: mkdir -p ~/.claude-local
-would: ln -s ~/Documents/projects/claude-setup/local/CLAUDE.md ~/.claude-local/CLAUDE.md
-link    ~/.claude-local/CLAUDE.md -> ~/Documents/projects/claude-setup/local/CLAUDE.md
-would: mkdir -p ~/.claude-local
-would: ln -s ~/Documents/projects/claude-setup/local/settings.json ~/.claude-local/settings.json
-link    ~/.claude-local/settings.json -> ~/Documents/projects/claude-setup/local/settings.json
-would: mkdir -p ~/.claude-local
-would: ln -s ~/Documents/projects/claude-setup/claude-code/hooks ~/.claude-local/hooks
-link    ~/.claude-local/hooks -> ~/Documents/projects/claude-setup/claude-code/hooks
-would: mkdir -p ~/.claude-local/skills
-would: ln -s ~/Documents/projects/claude-setup/local/skills/handoff ~/.claude-local/skills/handoff
-link    ~/.claude-local/skills/handoff -> ~/Documents/projects/claude-setup/local/skills/handoff
-would: mkdir -p ~/.claude-local/skills
-would: ln -s ~/Documents/projects/claude-setup/claude-code/skills/debug ~/.claude-local/skills/debug
-link    ~/.claude-local/skills/debug -> ~/Documents/projects/claude-setup/claude-code/skills/debug
-would: mkdir -p ~/.local/bin
-would: ln -s ~/Documents/projects/claude-setup/claude-code/bin/claude-local ~/.local/bin/claude-local
-link    ~/.local/bin/claude-local -> ~/Documents/projects/claude-setup/claude-code/bin/claude-local
-would: mkdir -p ~/.local/bin
-would: ln -s ~/Documents/projects/claude-setup/claude-code/bin/claude-cloud ~/.local/bin/claude-cloud
-link    ~/.local/bin/claude-cloud -> ~/Documents/projects/claude-setup/claude-code/bin/claude-cloud
-would: mkdir -p ~/.local/bin
-would: ln -s ~/Documents/projects/claude-setup/claude-code/bin/claude-bench ~/.local/bin/claude-bench
-link    ~/.local/bin/claude-bench -> ~/Documents/projects/claude-setup/claude-code/bin/claude-bench
-would: mkdir -p ~/.local/bin
-would: ln -s ~/Documents/projects/claude-setup/claude-code/bin/claude-doctor ~/.local/bin/claude-doctor
-link    ~/.local/bin/claude-doctor -> ~/Documents/projects/claude-setup/claude-code/bin/claude-doctor
-would: mkdir -p ~/.local/bin
-would: ln -s ~/Documents/projects/claude-setup/claude-code/bin/claude-setup-test ~/.local/bin/claude-setup-test
-link    ~/.local/bin/claude-setup-test -> ~/Documents/projects/claude-setup/claude-code/bin/claude-setup-test
-ok      ~/.local/bin/local-llm
-ok      ~/.local/bin/security-scan
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/council-correctness.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-correctness.md
-retired ~/.claude/agents/council-correctness.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-correctness.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-correctness.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/council-free.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-free.md
-retired ~/.claude/agents/council-free.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-free.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-free.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/council-security.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-security.md
-retired ~/.claude/agents/council-security.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-security.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-security.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/council-simplicity.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-simplicity.md
-retired ~/.claude/agents/council-simplicity.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/council-simplicity.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-simplicity.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/free-worker.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/free-worker.md
-retired ~/.claude/agents/free-worker.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/free-worker.md (was ~/Documents/projects/claude-setup/claude-code/agents/free-worker.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/po-pm.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/po-pm.md
-retired ~/.claude/agents/po-pm.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/po-pm.md (was ~/Documents/projects/claude-setup/claude-code/agents/po-pm.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/agents
-would: mv ~/.claude/agents/test-runner.md ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/test-runner.md
-retired ~/.claude/agents/test-runner.md -> ~/.claude/claude-setup-backups/<timestamp>/.claude/agents/test-runner.md (was ~/Documents/projects/claude-setup/claude-code/agents/test-runner.md)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/skills
-would: mv ~/.claude/skills/council ~/.claude/claude-setup-backups/<timestamp>/.claude/skills/council
-retired ~/.claude/skills/council -> ~/.claude/claude-setup-backups/<timestamp>/.claude/skills/council (was ~/Documents/projects/claude-setup/claude-code/skills/council)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.claude/skills
-would: mv ~/.claude/skills/po ~/.claude/claude-setup-backups/<timestamp>/.claude/skills/po
-retired ~/.claude/skills/po -> ~/.claude/claude-setup-backups/<timestamp>/.claude/skills/po (was ~/Documents/projects/claude-setup/claude-code/skills/po)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.local/bin
-would: mv ~/.local/bin/claude-free ~/.claude/claude-setup-backups/<timestamp>/.local/bin/claude-free
-retired ~/.local/bin/claude-free -> ~/.claude/claude-setup-backups/<timestamp>/.local/bin/claude-free (was ~/Documents/projects/claude-setup/claude-code/bin/claude-free)
-would: mkdir -p ~/.claude/claude-setup-backups/<timestamp>/.local/bin
-would: mv ~/.local/bin/local-llm-bench ~/.claude/claude-setup-backups/<timestamp>/.local/bin/local-llm-bench
-retired ~/.local/bin/local-llm-bench -> ~/.claude/claude-setup-backups/<timestamp>/.local/bin/local-llm-bench (was ~/Documents/projects/claude-setup/claude-code/bin/local-llm-bench)
 ok      node on PATH (~/.local/share/nvm/v24.22.1/bin/node)
+note    links point into ~/Documents/projects/claude-setup now; this run re-points them to ~/Documents/projects/claude-setup-phase4
+warn    ~/Documents/projects/claude-setup-phase4 is not a clean git checkout at a commit (links would serve uncommitted files)
+before: hooks in ~/.claude/settings.json: ok
+preflight ok: 23 link sources, settings JSON, hook commands
+would: mkdir -p ~/.claude
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude
+would: mv ~/.claude/CLAUDE.md ~/.claude/claude-setup-backups/20261209-234427/.claude/CLAUDE.md
+backup  ~/.claude/CLAUDE.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/CLAUDE.md
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/CLAUDE.md ~/.claude/CLAUDE.md
+link    ~/.claude/CLAUDE.md -> ~/Documents/projects/claude-setup-phase4/claude-code/CLAUDE.md
+would: mkdir -p ~/.claude/agents
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/Explore.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/Explore.md
+backup  ~/.claude/agents/Explore.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/Explore.md
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/agents/Explore.md ~/.claude/agents/Explore.md
+link    ~/.claude/agents/Explore.md -> ~/Documents/projects/claude-setup-phase4/claude-code/agents/Explore.md
+would: mkdir -p ~/.claude/agents
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/implementer.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/implementer.md
+backup  ~/.claude/agents/implementer.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/implementer.md
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/agents/implementer.md ~/.claude/agents/implementer.md
+link    ~/.claude/agents/implementer.md -> ~/Documents/projects/claude-setup-phase4/claude-code/agents/implementer.md
+would: mkdir -p ~/.claude/agents
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/qa.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/qa.md
+backup  ~/.claude/agents/qa.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/qa.md
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/agents/qa.md ~/.claude/agents/qa.md
+link    ~/.claude/agents/qa.md -> ~/Documents/projects/claude-setup-phase4/claude-code/agents/qa.md
+would: mkdir -p ~/.claude/agents
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/researcher.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/researcher.md
+backup  ~/.claude/agents/researcher.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/researcher.md
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/agents/researcher.md ~/.claude/agents/researcher.md
+link    ~/.claude/agents/researcher.md -> ~/Documents/projects/claude-setup-phase4/claude-code/agents/researcher.md
+would: mkdir -p ~/.claude/agents
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/agents/reviewer.md ~/.claude/agents/reviewer.md
+link    ~/.claude/agents/reviewer.md -> ~/Documents/projects/claude-setup-phase4/claude-code/agents/reviewer.md
+would: mkdir -p ~/.claude/hooks
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/hooks
+would: mv ~/.claude/hooks/claude-setup ~/.claude/claude-setup-backups/20261209-234427/.claude/hooks/claude-setup
+backup  ~/.claude/hooks/claude-setup -> ~/.claude/claude-setup-backups/20261209-234427/.claude/hooks/claude-setup
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/hooks ~/.claude/hooks/claude-setup
+link    ~/.claude/hooks/claude-setup -> ~/Documents/projects/claude-setup-phase4/claude-code/hooks
+would: mkdir -p ~/.claude/skills
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/skills
+would: mv ~/.claude/skills/debug ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/debug
+backup  ~/.claude/skills/debug -> ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/debug
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/skills/debug ~/.claude/skills/debug
+link    ~/.claude/skills/debug -> ~/Documents/projects/claude-setup-phase4/claude-code/skills/debug
+would: mkdir -p ~/.claude/skills
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/skills/orchestrate ~/.claude/skills/orchestrate
+link    ~/.claude/skills/orchestrate -> ~/Documents/projects/claude-setup-phase4/claude-code/skills/orchestrate
+would: mkdir -p ~/.claude/skills
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/skills
+would: mv ~/.claude/skills/local-models ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/local-models
+backup  ~/.claude/skills/local-models -> ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/local-models
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/skills/local-models ~/.claude/skills/local-models
+link    ~/.claude/skills/local-models -> ~/Documents/projects/claude-setup-phase4/claude-code/skills/local-models
+would: mkdir -p ~/.claude/skills
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/skills
+would: mv ~/.claude/skills/web-dev-standards ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/web-dev-standards
+backup  ~/.claude/skills/web-dev-standards -> ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/web-dev-standards
+would: ln -s ~/Documents/projects/claude-setup-phase4/skills/web-dev-standards ~/.claude/skills/web-dev-standards
+link    ~/.claude/skills/web-dev-standards -> ~/Documents/projects/claude-setup-phase4/skills/web-dev-standards
+would: mkdir -p ~/.claude-local
+would: ln -s ~/Documents/projects/claude-setup-phase4/local/CLAUDE.md ~/.claude-local/CLAUDE.md
+link    ~/.claude-local/CLAUDE.md -> ~/Documents/projects/claude-setup-phase4/local/CLAUDE.md
+would: mkdir -p ~/.claude-local
+would: ln -s ~/Documents/projects/claude-setup-phase4/local/settings.json ~/.claude-local/settings.json
+link    ~/.claude-local/settings.json -> ~/Documents/projects/claude-setup-phase4/local/settings.json
+would: mkdir -p ~/.claude-local
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/hooks ~/.claude-local/hooks
+link    ~/.claude-local/hooks -> ~/Documents/projects/claude-setup-phase4/claude-code/hooks
+would: mkdir -p ~/.claude-local/skills
+would: ln -s ~/Documents/projects/claude-setup-phase4/local/skills/handoff ~/.claude-local/skills/handoff
+link    ~/.claude-local/skills/handoff -> ~/Documents/projects/claude-setup-phase4/local/skills/handoff
+would: mkdir -p ~/.claude-local/skills
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/skills/debug ~/.claude-local/skills/debug
+link    ~/.claude-local/skills/debug -> ~/Documents/projects/claude-setup-phase4/claude-code/skills/debug
+would: mkdir -p ~/.local/bin
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-local ~/.local/bin/claude-local
+link    ~/.local/bin/claude-local -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-local
+would: mkdir -p ~/.local/bin
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-cloud ~/.local/bin/claude-cloud
+link    ~/.local/bin/claude-cloud -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-cloud
+would: mkdir -p ~/.local/bin
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-bench ~/.local/bin/claude-bench
+link    ~/.local/bin/claude-bench -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-bench
+would: mkdir -p ~/.local/bin
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-doctor ~/.local/bin/claude-doctor
+link    ~/.local/bin/claude-doctor -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-doctor
+would: mkdir -p ~/.local/bin
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-setup-test ~/.local/bin/claude-setup-test
+link    ~/.local/bin/claude-setup-test -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/claude-setup-test
+would: mkdir -p ~/.local/bin
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.local/bin
+would: mv ~/.local/bin/local-llm ~/.claude/claude-setup-backups/20261209-234427/.local/bin/local-llm
+backup  ~/.local/bin/local-llm -> ~/.claude/claude-setup-backups/20261209-234427/.local/bin/local-llm
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/local-llm ~/.local/bin/local-llm
+link    ~/.local/bin/local-llm -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/local-llm
+would: mkdir -p ~/.local/bin
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.local/bin
+would: mv ~/.local/bin/security-scan ~/.claude/claude-setup-backups/20261209-234427/.local/bin/security-scan
+backup  ~/.local/bin/security-scan -> ~/.claude/claude-setup-backups/20261209-234427/.local/bin/security-scan
+would: ln -s ~/Documents/projects/claude-setup-phase4/claude-code/bin/security-scan ~/.local/bin/security-scan
+link    ~/.local/bin/security-scan -> ~/Documents/projects/claude-setup-phase4/claude-code/bin/security-scan
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/council-correctness.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-correctness.md
+retired ~/.claude/agents/council-correctness.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-correctness.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-correctness.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/council-free.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-free.md
+retired ~/.claude/agents/council-free.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-free.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-free.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/council-security.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-security.md
+retired ~/.claude/agents/council-security.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-security.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-security.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/council-simplicity.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-simplicity.md
+retired ~/.claude/agents/council-simplicity.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/council-simplicity.md (was ~/Documents/projects/claude-setup/claude-code/agents/council-simplicity.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/free-worker.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/free-worker.md
+retired ~/.claude/agents/free-worker.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/free-worker.md (was ~/Documents/projects/claude-setup/claude-code/agents/free-worker.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/po-pm.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/po-pm.md
+retired ~/.claude/agents/po-pm.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/po-pm.md (was ~/Documents/projects/claude-setup/claude-code/agents/po-pm.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/agents
+would: mv ~/.claude/agents/test-runner.md ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/test-runner.md
+retired ~/.claude/agents/test-runner.md -> ~/.claude/claude-setup-backups/20261209-234427/.claude/agents/test-runner.md (was ~/Documents/projects/claude-setup/claude-code/agents/test-runner.md)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/skills
+would: mv ~/.claude/skills/council ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/council
+retired ~/.claude/skills/council -> ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/council (was ~/Documents/projects/claude-setup/claude-code/skills/council)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.claude/skills
+would: mv ~/.claude/skills/po ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/po
+retired ~/.claude/skills/po -> ~/.claude/claude-setup-backups/20261209-234427/.claude/skills/po (was ~/Documents/projects/claude-setup/claude-code/skills/po)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.local/bin
+would: mv ~/.local/bin/claude-free ~/.claude/claude-setup-backups/20261209-234427/.local/bin/claude-free
+retired ~/.local/bin/claude-free -> ~/.claude/claude-setup-backups/20261209-234427/.local/bin/claude-free (was ~/Documents/projects/claude-setup/claude-code/bin/claude-free)
+would: mkdir -p ~/.claude/claude-setup-backups/20261209-234427/.local/bin
+would: mv ~/.local/bin/local-llm-bench ~/.claude/claude-setup-backups/20261209-234427/.local/bin/local-llm-bench
+retired ~/.local/bin/local-llm-bench -> ~/.claude/claude-setup-backups/20261209-234427/.local/bin/local-llm-bench (was ~/Documents/projects/claude-setup/claude-code/bin/local-llm-bench)
 would merge into ~/.claude/settings.json:
 11c11
 <     "claude-seo@agricidaniel-claude-seo": true,

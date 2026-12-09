@@ -180,6 +180,11 @@ are kept as the record of this run.
   (found later in Phase 4) and the `Agent` tool was allowed. The shipped config passes the `CLAUDE.md` as a system
   prompt and denies `Agent`. Escalation in particular was re-tested after the fix: 0 of 2 real runs, see
   IMPLEMENTATION-REPORT.md.
+- **The `escalate` task now measures the hook.** Since the escalate hook (ARCHITECTURE.md §3), its prompt is
+  handed off at prompt time without a model call, so it passes for every model. Run
+  `CLAUDE_LOCAL_ESCALATE=off claude-bench --tasks escalate <model>` to measure the model alone.
+- **`wp-filter` task added after this run** (10 tasks now): a synthetic theme whose `functions.php` only loads
+  modules; the check loads the theme with stubbed hook functions. Not in the numbers above.
 
 - One run per task and model, so there is no variance. A single pass or fail can be luck: 8/9 vs 7/9 is a
   small gap.

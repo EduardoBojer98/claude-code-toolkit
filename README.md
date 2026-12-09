@@ -45,10 +45,10 @@ claude-local --model qwen       # faster, weaker at handing off
 claude-cloud                    # Claude, for what local can't do
 ```
 
-**Escalation.** Type `/handoff` when a task is beyond the local model. The `handoff` skill writes
-`.handoff/HANDOFF.md` (task, context, files, done, open). The model is also told to do this itself when a check fails
-twice, the task needs architecture/security/payment design, or it spans more than ~5 files, but it did so in only 1
-of 3 measured runs: don't rely on it.
+**Escalation.** A local hook decides, not the model: design/architecture requests in a risk area (payments, auth,
+security, multi-tenancy, compliance…) are handed off before the model starts, and a command failing 3 times (or a
+similar loop) locks the session to writing `.handoff/HANDOFF.md`. The file is validated; if the model doesn't write a
+valid one, the hook writes it. Type `/handoff` any time; start a prompt with `local:` to keep it local.
 Then `claude-cloud --handoff` starts Claude with that file and `git diff --stat`, told to verify the claims.
 Nothing switches to Claude without you running it.
 
@@ -66,6 +66,7 @@ download into a shell and `rm -rf` on `/` or `~`; destructive git (`reset --hard
 ## Docs
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md): modes, launchers, escalation, models, agents, hooks, dashboard.
+- [MODS.md](docs/MODS.md): the session-dashboard mod: views, data sources, switches, security, rollback.
 - [BENCHMARK.md](docs/BENCHMARK.md): Ollama vs Colibri on this laptop, and why gemma4:e4b.
 - [AUDIT-REPORT.md](docs/AUDIT-REPORT.md): every component and what happened to it.
 - [MIGRATION-PLAN.md](docs/MIGRATION-PLAN.md): moving an existing install, backup and rollback.
