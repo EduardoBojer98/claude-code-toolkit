@@ -123,7 +123,7 @@ p() { PLAN+=("$1"$'\t'"$2"); }
 p "$SRC/claude-code/CLAUDE.md" "$DEST/CLAUDE.md"
 for f in "$HERE"/agents/*.md; do p "$SRC/claude-code/agents/$(basename "$f")" "$DEST/agents/$(basename "$f")"; done
 p "$SRC/claude-code/hooks" "$DEST/hooks/claude-setup"
-for s in debug orchestrate local-models; do p "$SRC/claude-code/skills/$s" "$DEST/skills/$s"; done
+for s in debug orchestrate local-models switch-account; do p "$SRC/claude-code/skills/$s" "$DEST/skills/$s"; done
 p "$SRC/skills/web-dev-standards" "$DEST/skills/web-dev-standards"
 # Local mode: ~/.claude-local holds only what a small model can use, and never a Claude login.
 p "$SRC/local/CLAUDE.md" "$LOCAL/CLAUDE.md"
@@ -132,7 +132,7 @@ p "$SRC/claude-code/hooks" "$LOCAL/hooks"
 p "$SRC/local/skills/handoff" "$LOCAL/skills/handoff"
 p "$SRC/claude-code/skills/debug" "$LOCAL/skills/debug"
 # Commands: ~/.local/bin is on PATH on CachyOS.
-for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test local-llm security-scan; do
+for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test claude-desktop-sync local-llm security-scan; do
   p "$SRC/claude-code/bin/$b" "$BIN/$b"
 done
 # Node for MCP servers/plugins (npx). Claude Code doesn't load fish/bash nvm hooks, so when node isn't

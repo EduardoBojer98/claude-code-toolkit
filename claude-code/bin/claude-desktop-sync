@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Show the Claude desktop Code-tab sessions of your other account in the sidebar of the one you are signed in to.
+
+Transcripts and memory already live in ~/.claude and are shared by every login on this machine. Only the
+sidebar list is kept per account: ~/.config/Claude/claude-code-sessions/<account>/<org>/local_*.json, each
+pointing at a shared transcript through cliSessionId. This copies the missing entries into the current
+account/org. Run it with the desktop app closed (it rewrites these files while open).
+
+  claude-desktop-sync --list          # accounts, orgs, session counts; * = signed in now
+  claude-desktop-sync --dry-run       # what would be copied
+  claude-desktop-sync                 # back up, then copy
+
+shortcut: relies on the desktop app's undocumented file layout; an app update can break it.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+# Connector ids and environment ids belong to the account that made the session.
+ACCOUNT_BOUND = ("remoteMcpServersConfig", "startedFromEnvironmentId")
+
+
+def app_running():
+    return subprocess.run(["pgrep", "-x", "claude-desktop"], capture_output=True).returncode == 0
+
+
+def plan(store, to_dir):
+    """(source file, destination file) for every session missing from to_dir, newest copy wins."""
+    have = {p.name for p in to_dir.glob("local_*.json")}
+    found = {}
+    for f in store.glob("*/*/local_*.json"):
+        if f.parent == to_dir or f.name in have:
+            continue
+        if f.name not in found or f.stat().st_mtime > found[f.name].stat().st_mtime:
+            found[f.name] = f
+    return [(f, to_dir / name) for name, f in sorted(found.items())]
+
+
+def copy(src, dst):
+    d = json.loads(src.read_text())
+    for k in ACCOUNT_BOUND:
+        d.pop(k, None)
+    tmp = dst.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d))
+    os.chmod(tmp, 0o600)
+    tmp.replace(dst)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--config", default=os.environ.get("CLAUDE_DESKTOP_CONFIG", str(Path.home() / ".config/Claude")))
+    a = ap.parse_args(argv)
+    cfg = Path(a.config)
+    store = cfg / "claude-code-sessions"
+    try:
+        c = json.loads((cfg / "config.json").read_text())
+        acct, org = c["lastKnownAccountUuid"], c["lastActiveOrgUuid"]
+    except (OSError, ValueError, KeyError) as e:
+        sys.exit(f"claude-desktop-sync: cannot tell which account is signed in ({cfg}/config.json: {e})")
+    to_dir = store / acct / org
+
+    if a.list:
+        for d in sorted(p for p in store.glob("*/*") if p.is_dir()):
+            mark = "*" if d == to_dir else " "
+            print(f"{mark} account {d.parent.name}  org {d.name}  {len(list(d.glob('local_*.json')))} sessions")
+        return 0
+
+    todo = plan(store, to_dir)
+    if not todo:
+        print("Nothing to copy: the signed-in account already lists every session.")
+        return 0
+    for src, _ in todo:
+        try:
+            t = json.loads(src.read_text()).get("title", "?")
+        except ValueError:
+            t = "? (unreadable, skipped)"
+        print(f"{'would copy' if a.dry_run else 'copy'}: {t}  ({src.parent.parent.name[:8]}/{src.parent.name[:8]})")
+    if a.dry_run:
+        return 0
+    if app_running():
+        sys.exit("claude-desktop-sync: quit the Claude desktop app first (it overwrites these files while open).")
+
+    to_dir.mkdir(parents=True, exist_ok=True)
+    backup = cfg / f"claude-code-sessions-backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    with tarfile.open(backup, "w:gz") as tar:
+        tar.add(store, arcname=store.name)
+    os.chmod(backup, 0o600)
+    n = 0
+    for src, dst in todo:
+        try:
+            copy(src, dst)
+            n += 1
+        except (OSError, ValueError) as e:
+            print(f"skipped {src.name}: {e}", file=sys.stderr)
+    print(f"Copied {n} sessions into account {acct[:8]}/{org[:8]}. Backup: {backup}")
+    print(f"Undo: rm -r {store} && tar -xzf {backup} -C {cfg}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

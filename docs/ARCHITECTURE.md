@@ -69,6 +69,7 @@ All are bash scripts in `claude-code/bin/`, linked into `~/.local/bin`. None cha
 | `claude-bench [--backend ollama\|<url>] [--tasks a,b] [--timeout S] [--probe-only] model…` | See §5. `--quick` runs the digest-role checks (was `local-llm-bench`). |
 | `claude-doctor [--quick]` | Read-only health check (was `scripts/doctor.sh`): tools, links, stale links, settings drift and leftovers, shell overrides, local config, Ollama models, plugins, MCP, `/context` for both modes. |
 | `claude-setup-test` | Offline tests (was `scripts/test.sh`): JSON, shell syntax, hooks, gate, installer + rollback, launchers, bench checks. |
+| `claude-desktop-sync [--list] [--dry-run]` | Python script, not bash. Copies `local_*.json` sidebar entries missing from the signed-in account/org (`~/.config/Claude/config.json`: `lastKnownAccountUuid`, `lastActiveOrgUuid`) out of the other folders under `claude-code-sessions/`. Drops `remoteMcpServersConfig` and `startedFromEnvironmentId`, tars a backup first, refuses while `claude-desktop` runs. The entries point at transcripts in `~/.claude/projects/` by `cliSessionId`, and those are already shared. |
 | `local-llm`, `security-scan` | Unchanged. |
 
 **`claude` itself is not aliased.** The desktop app and IDE plugins start `claude` directly. `claude` and

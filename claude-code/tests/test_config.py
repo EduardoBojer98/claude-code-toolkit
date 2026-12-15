@@ -103,7 +103,7 @@ class ConfigFiles(unittest.TestCase):
             self.assertIn("Output", body, f"{a.name} needs an explicit output format")
 
     def test_skills_frontmatter_and_links(self):
-        skills = [LAYER / "skills" / s for s in ("debug", "orchestrate", "local-models")] + [
+        skills = [LAYER / "skills" / s for s in ("debug", "orchestrate", "local-models", "switch-account")] + [
             REPO / "skills" / "web-dev-standards", REPO / "local" / "skills" / "handoff"]
         for d in skills:
             fields, body = frontmatter(d / "SKILL.md")
@@ -297,7 +297,7 @@ class Installer(unittest.TestCase):
             for f in ("CLAUDE.md", "settings.json", "hooks/guard-bash.sh", "skills/handoff/SKILL.md", "skills/debug/SKILL.md"):
                 self.assertTrue((local / f).is_file(), f)
             self.assertFalse((local / ".credentials.json").exists(), "the local config never holds a Claude login")
-            for b in ("security-scan", "claude-local", "claude-cloud", "claude-bench", "claude-doctor", "claude-setup-test", "local-llm"):
+            for b in ("security-scan", "claude-local", "claude-cloud", "claude-bench", "claude-doctor", "claude-setup-test", "claude-desktop-sync", "local-llm"):
                 self.assertTrue(os.access(Path(home, ".local", "bin", b), os.X_OK), b)
 
             second = self.install(home)
@@ -648,6 +648,40 @@ LOCAL_VARS = {"ANTHROPIC_BASE_URL": "http://127.0.0.1:11434", "ANTHROPIC_AUTH_TO
               "ANTHROPIC_MODEL": "qwen", "ANTHROPIC_DEFAULT_SONNET_MODEL": "qwen",
               "CLAUDE_CODE_SUBAGENT_MODEL": "qwen", "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "65536",
               "CLAUDE_CONFIG_DIR": "/tmp/x"}
+
+
+class DesktopSync(unittest.TestCase):
+    """claude-desktop-sync on a fake ~/.config/Claude with two accounts."""
+
+    def test_copies_missing_sessions_into_the_signed_in_account(self):
+        import contextlib, importlib.util, io
+        from importlib.machinery import SourceFileLoader
+        path = str(LAYER / "bin" / "claude-desktop-sync")
+        spec = importlib.util.spec_from_loader("cds", SourceFileLoader("cds", path))
+        sync = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        with tempfile.TemporaryDirectory() as t:
+            cfg = Path(t)
+            (cfg / "config.json").write_text(json.dumps({"lastKnownAccountUuid": "B", "lastActiveOrgUuid": "o2"}))
+            a, b = cfg / "claude-code-sessions" / "A" / "o1", cfg / "claude-code-sessions" / "B" / "o2"
+            a.mkdir(parents=True); b.mkdir(parents=True)
+            (a / "local_1.json").write_text(json.dumps({"title": "one", "cliSessionId": "c1", "remoteMcpServersConfig": [1]}))
+            (a / "local_2.json").write_text(json.dumps({"title": "A's copy"}))
+            (b / "local_2.json").write_text(json.dumps({"title": "B's own"}))
+            sync.app_running = lambda: False
+            self.assertEqual(sync.main(["--config", t, "--dry-run"]), 0)
+            self.assertFalse((b / "local_1.json").exists(), "a dry run writes nothing")
+            self.assertEqual(sync.main(["--config", t]), 0)
+            got = json.loads((b / "local_1.json").read_text())
+            self.assertEqual(got, {"title": "one", "cliSessionId": "c1"}, "account-bound fields are dropped")
+            self.assertEqual(json.loads((b / "local_2.json").read_text())["title"], "B's own", "existing entries stay")
+            self.assertEqual(len(list(cfg.glob("claude-code-sessions-backup-*.tar.gz"))), 1)
+            sync.app_running = lambda: True
+            (a / "local_3.json").write_text("{}")
+            with self.assertRaises(SystemExit):
+                sync.main(["--config", t])
+            self.assertFalse((b / "local_3.json").exists(), "never writes while the app is open")
 
 
 class Launchers(unittest.TestCase):
