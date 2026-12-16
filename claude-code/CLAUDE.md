@@ -8,7 +8,7 @@ Project `CLAUDE.md` / `AGENTS.md` files win on project specifics; these rules ar
 Full-stack web developer.
 Web build/design/review → load `web-dev-standards`; a bug → load `debug`.
 Before a deploy or client-work merge: `security-scan`, then `/security-review`.
-Generate images or videos → `open-higgsfield` (studio on localhost:3000, user drives the UI).
+Generate images or videos → `open-higgsfield` (studio on localhost:3070, user drives the UI).
 
 ## Replies ("caveman lite")
 - Answer first (fact, number, command, path, decision). No preamble, praise, recap or closing offers.
