@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Image and video generation studio (github.com/wide-trace/open-higgsfield): 38 models, one prompt bar, your
+# own platform key. Clones and installs on first run, then serves http://localhost:3000 and opens it.
+#   open-higgsfield
+# Needs HF_API_BASE_URL in <dir>/.env.local; the key (id:secret) goes in the app's "Add key" dialog.
+set -euo pipefail
+dir="$HOME/Documents/projects/open-higgsfield"
+[[ -d "$dir/.git" ]] || git clone https://github.com/wide-trace/open-higgsfield.git "$dir"
+cd "$dir"
+[[ -d node_modules ]] || corepack pnpm install
+grep -q '^HF_API_BASE_URL=.' .env.local 2>/dev/null || echo "open-higgsfield: set HF_API_BASE_URL in $dir/.env.local, or generating fails" >&2
+export NEXT_TELEMETRY_DISABLED=1
+(sleep 5; xdg-open http://localhost:3000 >/dev/null 2>&1) &
+exec corepack pnpm dev

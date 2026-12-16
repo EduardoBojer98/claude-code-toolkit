@@ -297,7 +297,7 @@ class Installer(unittest.TestCase):
             for f in ("CLAUDE.md", "settings.json", "hooks/guard-bash.sh", "skills/handoff/SKILL.md", "skills/debug/SKILL.md"):
                 self.assertTrue((local / f).is_file(), f)
             self.assertFalse((local / ".credentials.json").exists(), "the local config never holds a Claude login")
-            for b in ("security-scan", "claude-local", "claude-cloud", "claude-bench", "claude-doctor", "claude-setup-test", "claude-desktop-sync", "local-llm"):
+            for b in ("security-scan", "claude-local", "claude-cloud", "claude-bench", "claude-doctor", "claude-setup-test", "claude-desktop-sync", "local-llm", "open-higgsfield"):
                 self.assertTrue(os.access(Path(home, ".local", "bin", b), os.X_OK), b)
 
             second = self.install(home)

@@ -121,6 +121,7 @@ your call under Anthropic's terms.
 | Command | `claude-desktop-sync` | list the other account's desktop sessions in the signed-in account's sidebar ([Two accounts](#two-accounts)) |
 | Command | `local-llm` | one-shot local prompt for digests inside cloud sessions (`-m general\|code\|write`) |
 | Command | `security-scan` | gitleaks + OSV-Scanner + Semgrep + WordPress plugin advisories |
+| Command | `open-higgsfield` | image and video studio ([wide-trace/open-higgsfield](https://github.com/wide-trace/open-higgsfield)): clones and installs on first run, serves localhost:3000 |
 | Agent | `Explore`, `researcher` | codebase search; sourced answers from docs and the web |
 | Agent | `implementer`, `qa`, `reviewer` | bounded edits; independent testing; read-only review |
 | Skill | `/orchestrate` | own a task end to end with acceptance criteria and proof, or `--review` until approved |

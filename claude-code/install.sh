@@ -132,7 +132,7 @@ p "$SRC/claude-code/hooks" "$LOCAL/hooks"
 p "$SRC/local/skills/handoff" "$LOCAL/skills/handoff"
 p "$SRC/claude-code/skills/debug" "$LOCAL/skills/debug"
 # Commands: ~/.local/bin is on PATH on CachyOS.
-for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test claude-desktop-sync local-llm security-scan; do
+for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test claude-desktop-sync local-llm security-scan open-higgsfield; do
   p "$SRC/claude-code/bin/$b" "$BIN/$b"
 done
 # Node for MCP servers/plugins (npx). Claude Code doesn't load fish/bash nvm hooks, so when node isn't
