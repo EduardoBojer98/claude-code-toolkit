@@ -158,7 +158,8 @@ loop always ends (tested).
 ## 8. Skills and plugins: global vs per project
 
 Global: debug, orchestrate, web-dev-standards (now with Astro), local-models, impeccable, taste-skill,
-modern-web-guidance, ponytail, humanizer, last30days, playwright (deferred), motion skills (name-only).
+modern-web-guidance, ponytail, humanizer, last30days, playwright (deferred), motion skills (name-only),
+plannotator (+ plannotator-run, user-invoked skills), astryx, example-skills (anthropics/skills).
 Off with `skillOverrides`, kept on disk: the six HyperFrames video skills.
 
 Per project (`enable-plugins.sh <profile> .`, writes the project's git-ignored `.claude/settings.local.json`):

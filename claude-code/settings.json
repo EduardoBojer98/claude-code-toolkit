@@ -213,7 +213,12 @@
     "ui-ux-pro-max@ui-ux-pro-max-skill": false,
     "last30days@last30days-skill": true,
     "claude-seo@agricidaniel-claude-seo": false,
-    "humanizer@humanizer": true
+    "humanizer@humanizer": true,
+    "playground@claude-plugins-official": true,
+    "plannotator@plannotator": true,
+    "plannotator-run@plannotator": true,
+    "astryx@astryx": true,
+    "example-skills@anthropic-agent-skills": true
   },
   "skillOverrides": {
     "morning": "off",
@@ -313,6 +318,18 @@
       "source": {
         "source": "github",
         "repo": "blader/humanizer"
+      }
+    },
+    "plannotator": {
+      "source": {
+        "source": "github",
+        "repo": "backnotprop/plannotator"
+      }
+    },
+    "astryx": {
+      "source": {
+        "source": "github",
+        "repo": "meta/astryx"
       }
     }
   },

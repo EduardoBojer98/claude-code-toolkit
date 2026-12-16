@@ -131,6 +131,37 @@ humanizer: rewrite AI-sounding prose so it reads human, via `/humanizer`.
 claude plugin marketplace add blader/humanizer && claude plugin install humanizer@humanizer --scope user
 ```
 
+Plannotator: browser review of plans (opens on ExitPlanMode), code diffs, files and the last reply; the
+Inbox. The installer adds the `plannotator` binary to `~/.local/bin`, both plugins (`plannotator` +
+`plannotator-run`, for Claude Code 2.1.326+) and 5 skills to `~/.claude/skills`. All skills are user-invoked
+(`/plannotator-review`, `/plannotator-annotate`, `/plannotator-last`, ...). Restart Claude Code after.
+
+```bash
+curl -fsSL https://plannotator.ai/install.sh | bash
+```
+
+Its "extra skills" step (`plannotator-compound`, `-setup-goal`, `-visual-explainer`) can fail with
+"No valid skills found"; copy them from the repo at the installed tag instead (`plannotator --version`):
+
+```bash
+v=$(plannotator --version | awk '{print $2}'); d=$(mktemp -d); git clone -q --depth 1 --branch v$v --filter=blob:none --sparse https://github.com/backnotprop/plannotator.git $d && git -C $d sparse-checkout set apps/skills/extra && cp -r $d/apps/skills/extra/plannotator-* ~/.claude/skills/ && find ~/.claude/skills/plannotator-* -name '*.test.ts' -delete
+```
+
+Astryx (Meta's React design system): the plugin's skill points agents at the `astryx` CLI. On everywhere;
+run `astryx init` only inside a project that uses Astryx. The CLI's skipped postinstall only prints that hint.
+
+```bash
+claude plugin marketplace add meta/astryx && claude plugin install astryx@astryx --scope user && npm i -g @astryxdesign/cli
+```
+
+Anthropic example skills (`anthropics/skills`): mcp-builder, webapp-testing, web-artifacts-builder,
+canvas-design, theme-factory, doc-coauthoring and more. `document-skills` and `claude-api` are skipped: the
+desktop app already ships docx/pdf/pptx/xlsx and Claude Code has claude-api.
+
+```bash
+claude plugin marketplace add anthropics/skills && claude plugin install example-skills@anthropic-agent-skills --scope user
+```
+
 The settings template lists every marketplace above (`extraKnownMarketplaces`), so `/plugin` finds them on a new machine.
 Synced from claude.ai automatically: Playwright, WordPress Dev Skills, searchfit-seo, caveman, Context7, Frontend Design.
 
