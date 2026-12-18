@@ -1,10 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "effortLevel": "high",
   "autoCompactWindow": 400000,
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2"
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2",
+    "OPT_OUT_INSTRUMENTATION": "true"
   },
   "permissions": {
     "allow": [
@@ -151,17 +151,6 @@
             "timeout": 30
           }
         ]
-      },
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
-            "timeout": 5,
-            "statusMessage": "Checking UI changes"
-          }
-        ]
       }
     ],
     "Stop": [
@@ -173,26 +162,15 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
-            "timeout": 30,
-            "statusMessage": "Design deep pass"
-          }
-        ]
       }
     ],
-    "SessionStart": [
+    "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
-            "timeout": 5,
-            "statusMessage": "Preparing build session"
+            "command": "~/.claude/hooks/claude-setup/skill-router.py",
+            "timeout": 5
           }
         ]
       }
@@ -201,24 +179,19 @@
   "enabledPlugins": {
     "searchfit-seo@synced": false,
     "wp-dev-skills@synced": false,
-    "wordpress-official-agent-skills@wordpress-official-agent-skills": false,
+    "wordpress-official-agent-skills@wordpress-official-agent-skills": true,
     "figma@claude-plugins-official": false,
-    "taste-skill@taste-skill": true,
     "modern-web-guidance@googlechrome": true,
     "ponytail@ponytail": true,
     "playwright@claude-plugins-official": true,
     "session-dashboard@claude-setup": false,
     "gsap-skills@gsap-skills": false,
     "cowork-plugin-management@synced": false,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
     "last30days@last30days-skill": true,
-    "claude-seo@agricidaniel-claude-seo": false,
+    "claude-seo@agricidaniel-claude-seo": true,
     "humanizer@humanizer": true,
-    "playground@claude-plugins-official": true,
-    "plannotator@plannotator": true,
-    "plannotator-run@plannotator": true,
-    "astryx@astryx": true,
-    "example-skills@anthropic-agent-skills": true
+    "shopify-ai-toolkit@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": false
   },
   "skillOverrides": {
     "morning": "off",
@@ -238,20 +211,8 @@
     "dataviz": "name-only",
     "claude-api": "name-only",
     "artifact-capabilities": "name-only",
-    "animate": "name-only",
-    "animation-performance": "name-only",
-    "choreograph": "name-only",
-    "improve-animations": "name-only",
-    "review-animations": "name-only",
-    "emil-design-eng": "name-only",
-    "hyperframes": "off",
-    "hyperframes-cli": "off",
-    "hyperframes-registry": "off",
-    "media-use": "off",
-    "reverse-any-video": "off",
-    "style-sampling": "off"
+    "improve-animations": "name-only"
   },
-  "advisorModel": "opus",
   "theme": "dark",
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -266,28 +227,10 @@
         "repo": "greensock/gsap-skills"
       }
     },
-    "taste-skill": {
-      "source": {
-        "source": "github",
-        "repo": "leonxlnx/taste-skill"
-      }
-    },
     "googlechrome": {
       "source": {
         "source": "github",
         "repo": "GoogleChrome/modern-web-guidance"
-      }
-    },
-    "ui-ux-pro-max-skill": {
-      "source": {
-        "source": "github",
-        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
-      }
-    },
-    "anthropic-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/skills"
       }
     },
     "wordpress-official-agent-skills": {
@@ -319,18 +262,6 @@
         "source": "github",
         "repo": "blader/humanizer"
       }
-    },
-    "plannotator": {
-      "source": {
-        "source": "github",
-        "repo": "backnotprop/plannotator"
-      }
-    },
-    "astryx": {
-      "source": {
-        "source": "github",
-        "repo": "meta/astryx"
-      }
     }
   },
   "pluginConfigs": {
@@ -344,5 +275,15 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high",
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium",
+      "autoCompactWindow": "auto"
+    }
   }
 }

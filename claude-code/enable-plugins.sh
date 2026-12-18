@@ -2,18 +2,16 @@
 # Turn on plugins that are off at user level for ONE project only, via its .claude/settings.local.json
 # (personal, never committed). Run again with --off to turn them back off there.
 #
-#   bash claude-code/enable-plugins.sh wordpress [project-dir]   # WordPress Dev Skills + its dependency
-#   bash claude-code/enable-plugins.sh seo [project-dir]         # claude-seo (≈30 skills, 20 agents)
-#   bash claude-code/enable-plugins.sh design [project-dir]      # ui-ux-pro-max (brand, banners, slides, design data)
+#   bash claude-code/enable-plugins.sh wordpress [project-dir]   # WP Dev Skills (official WP skills are on globally)
+#   bash claude-code/enable-plugins.sh cloudflare [project-dir]  # Cloudflare skills + MCP (Workers, Wrangler, Turnstile)
 #   bash claude-code/enable-plugins.sh figma [project-dir]       # Figma plugin + MCP (sign in via /mcp)
 #   bash claude-code/enable-plugins.sh motion [project-dir]      # GSAP skills, only for projects that use GSAP
 #   bash claude-code/enable-plugins.sh wordpress [dir] --off
 set -euo pipefail
 
 declare -A PROFILES=(
-  [wordpress]="wp-dev-skills@synced wordpress-official-agent-skills@wordpress-official-agent-skills"
-  [seo]="claude-seo@agricidaniel-claude-seo"
-  [design]="ui-ux-pro-max@ui-ux-pro-max-skill"
+  [wordpress]="wp-dev-skills@synced"
+  [cloudflare]="cloudflare@claude-plugins-official"
   [figma]="figma@claude-plugins-official"
   [motion]="gsap-skills@gsap-skills"
 )

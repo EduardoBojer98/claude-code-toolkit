@@ -190,8 +190,8 @@ for k, rules in REMOVED.items():
 for ev, groups in out.get("hooks", {}).items():  # the two Stop gates merged into orchestrate-gate.sh
     out["hooks"][ev] = [g for g in groups
                         if not any(s in h.get("command", "") for h in g.get("hooks", []) for s in ("council-gate.sh", "po-gate.sh"))]
-for p in ("ui-ux-pro-max@ui-ux-pro-max-skill", "claude-seo@agricidaniel-claude-seo", "searchfit-seo@synced"):
-    out.setdefault("enabledPlugins", {})[p] = False  # per-project now: enable-plugins.sh design|seo
+for p in ("searchfit-seo@synced", "cloudflare@claude-plugins-official"):
+    out.setdefault("enabledPlugins", {})[p] = False  # cloudflare: per project via enable-plugins.sh cloudflare
 print(json.dumps(out, indent=2))
 PY
 )" || { echo "ABORT: could not merge settings (is $target valid JSON?). Nothing changed." >&2; exit 1; }

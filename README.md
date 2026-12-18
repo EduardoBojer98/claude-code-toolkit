@@ -75,7 +75,7 @@ claude-cloud                    # Claude, for what local can't do
   work always runs on your normal login.
 - Start a local prompt with `local:` to skip escalation for it.
 - Per-project plugin groups (off globally to keep context small):
-  `bash claude-code/enable-plugins.sh <wordpress|seo|design|motion|figma> .`
+  `bash claude-code/enable-plugins.sh <wordpress|cloudflare|motion|figma> .`
 
 ## Escalation and handoff
 

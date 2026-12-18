@@ -48,7 +48,9 @@ class ConfigFiles(unittest.TestCase):
         s = json.loads((LAYER / "settings.json").read_text())
         for key in ("allow", "ask", "deny"):
             self.assertIsInstance(s["permissions"][key], list)
-        self.assertIn(s["effortLevel"], EFFORTS)
+        self.assertNotIn("effortLevel", s, "top-level effortLevel is ignored for current models; use modelSettings")
+        for m in s["modelSettings"].values():
+            self.assertIn(m.get("effortLevel", "medium"), EFFORTS)
         self.assertIn(s["env"]["CLAUDE_CODE_SUBAGENT_MODEL"], AGENT_MODELS)
         for state in s["skillOverrides"].values():
             self.assertIn(state, {"on", "name-only", "user-invocable-only", "off"})
@@ -280,7 +282,7 @@ class Installer(unittest.TestCase):
             self.assertIn("Read(~/.x)", s["permissions"]["deny"], "the user's own rule stays")
             stops = json.dumps(s["hooks"]["Stop"])
             self.assertNotIn("council-gate", stops); self.assertIn("orchestrate-gate.sh", stops); self.assertIn("my-own-stop-hook", stops)
-            self.assertIs(s["enabledPlugins"]["claude-seo@agricidaniel-claude-seo"], False, "SEO is per project now")
+            self.assertIs(s["enabledPlugins"]["cloudflare@claude-plugins-official"], False, "Cloudflare is per project")
             self.assertIs(s["enabledPlugins"]["my-plugin@x"], True)
             self.assertTrue((cfg / "CLAUDE.md").is_symlink())
             self.assertEqual(len(list(cfg.glob("claude-setup-backups/*/.claude/CLAUDE.md"))), 1, "old CLAUDE.md is kept as a backup")
@@ -428,7 +430,6 @@ class EnablePlugins(unittest.TestCase):
             self.assertEqual(on.returncode, 0, on.stderr)
             s = json.loads(local.read_text())
             self.assertTrue(s["enabledPlugins"]["wp-dev-skills@synced"])
-            self.assertTrue(s["enabledPlugins"]["wordpress-official-agent-skills@wordpress-official-agent-skills"])
             self.assertEqual(s["permissions"]["allow"], ["Bash(make *)"], "other keys are kept")
             ignored = subprocess.run(["git", "-C", d, "check-ignore", "-q", str(local)])
             self.assertEqual(ignored.returncode, 0, "local settings must stay out of commits")
@@ -438,8 +439,8 @@ class EnablePlugins(unittest.TestCase):
             self.assertFalse(json.loads(local.read_text())["enabledPlugins"]["wp-dev-skills@synced"])
             self.assertNotEqual(subprocess.run(["bash", script, "nope", d], capture_output=True).returncode, 0)
 
-            for profile, plugin in (("motion", "gsap-skills@gsap-skills"), ("seo", "claude-seo@agricidaniel-claude-seo"),
-                                    ("design", "ui-ux-pro-max@ui-ux-pro-max-skill")):
+            for profile, plugin in (("motion", "gsap-skills@gsap-skills"),
+                                    ("cloudflare", "cloudflare@claude-plugins-official")):
                 r = subprocess.run(["bash", script, profile, d], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertTrue(json.loads(local.read_text())["enabledPlugins"][plugin])
