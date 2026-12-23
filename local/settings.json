@@ -25,6 +25,7 @@
       "Read(~/.ssh/id_*)",
       "Read(~/.aws/credentials)",
       "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude-accounts/**)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.npmrc)",
       "Read(~/.netrc)",

@@ -98,11 +98,14 @@ Use this to continue a task on your other Claude account. Every login on this ma
 per account (`~/.config/Claude/claude-code-sessions/<account>/<org>/`).
 
 1. In the session, type `/switch-account`. It writes a validated `.handoff/HANDOFF.md` and prints the session id.
-2. Desktop: sign out, then sign in to the other account. Quit the app, run `claude-desktop-sync` and reopen the
-   app. The other account's sessions are now in the sidebar, with their full history.
-   `--list` shows accounts and session counts; `--dry-run` shows what would be copied.
-3. Fallback: start a new session in the same folder and say "continue from .handoff/HANDOFF.md". In a terminal,
-   run `claude --resume <session id>` instead.
+2. Close Claude sessions in terminals and VS Code, then press **Switch** in Claude Desktop Account Manager. It
+   switches Desktop, the terminal and VS Code, and syncs the sidebar. Don't sign out yourself: that ends the
+   saved login.
+3. Desktop: open the session from the sidebar. Terminal: run `claude --resume <session id>`.
+4. Fallback: start a new session in the same folder and say "continue from .handoff/HANDOFF.md".
+
+Without Account Manager: sign out, sign in to the other account, quit the app, run `claude-desktop-sync` and reopen
+it. `--list` shows accounts and session counts; `--dry-run` shows what would be copied.
 
 `claude-desktop-sync` copies only the missing sidebar entries into the signed-in account. It drops
 account-bound connector ids and backs up first (`~/.config/Claude/claude-code-sessions-backup-*.tar.gz`). It

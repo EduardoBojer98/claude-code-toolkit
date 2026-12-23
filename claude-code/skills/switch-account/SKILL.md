@@ -1,6 +1,6 @@
 ---
 name: switch-account
-description: Prepare to continue this task on the user's other Claude account. Writes .handoff/HANDOFF.md and prints how to resume this exact session after signing in to the other account. Use when the user types /switch-account or says they hit their usage limit and want to move to the other account.
+description: Prepare to continue this task on the user's other Claude account. Writes .handoff/HANDOFF.md and prints how to resume this exact session after switching to the other account. Use when the user types /switch-account or says they hit their usage limit and want to move to the other account.
 ---
 
 # Switch account
@@ -37,7 +37,8 @@ the handoff file is the fallback when it can't.
 
    ```
    Handoff written: .handoff/HANDOFF.md
-   Desktop: sign out, sign in to the other account, quit the app, run `claude-desktop-sync`, reopen.
-            This session is then in the sidebar. If not: new session here, say "continue from .handoff/HANDOFF.md".
-   Terminal: claude --resume <session id>
+   Desktop: open Claude Desktop Account Manager and press Switch next to the other account. Don't sign out
+            yourself: that ends the saved login. This session is then in the sidebar. If not: new session here, say
+            "continue from .handoff/HANDOFF.md".
+   Terminal: close this session, press Switch in Account Manager, then: claude --resume <session id>
    ```

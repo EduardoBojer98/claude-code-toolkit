@@ -149,6 +149,7 @@ class Hooks(unittest.TestCase):
 
     def test_guard_bash(self):
         blocked = ["cat .env", "cat ./app/.env.local", "less ~/.ssh/id_ed25519", "head -5 ~/.claude/.credentials.json",
+                   "cat ~/.claude-accounts/1c82a7b4/.credentials.json",
                    "cd x && cat .env", "grep KEY .env", "cat .env.example .env",
                    "grep -q x .env; cat .env", "cat ~/.omniroute/server.env", "cat ~/.config/claude-free/token",
                    # environment dumps and secret variables
