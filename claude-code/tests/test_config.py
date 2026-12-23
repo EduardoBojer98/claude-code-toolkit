@@ -105,7 +105,7 @@ class ConfigFiles(unittest.TestCase):
             self.assertIn("Output", body, f"{a.name} needs an explicit output format")
 
     def test_skills_frontmatter_and_links(self):
-        skills = [LAYER / "skills" / s for s in ("debug", "orchestrate", "local-models", "switch-account")] + [
+        skills = [LAYER / "skills" / s for s in ("debug", "orchestrate", "local-models", "switch-account", "website-qa")] + [
             REPO / "skills" / "web-dev-standards", REPO / "local" / "skills" / "handoff"]
         for d in skills:
             fields, body = frontmatter(d / "SKILL.md")
@@ -116,6 +116,27 @@ class ConfigFiles(unittest.TestCase):
                 self.assertFalse(set(fields) - CLAUDE_AI_SKILL_FIELDS, f"{d.name}: key not allowed on claude.ai")
             for link in re.findall(r"\]\(((?:references|scripts)/[^)]+)\)", body):
                 self.assertTrue((d / link).is_file(), f"{d.name}: broken link {link}")
+
+
+class WebsiteQaSweep(unittest.TestCase):
+    SCRIPT = LAYER / "skills" / "website-qa" / "scripts" / "sweep.mjs"
+
+    def test_finds_planted_defects_and_passes_a_clean_page(self):
+        page = "<!doctype html><html lang='en'><title>t</title><meta name='viewport' content='width=device-width'><h1>x</h1>"
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "good.html").write_text(page)
+            (Path(d) / "bad.html").write_text(page + "<div id='wide' style='width:900px'>x</div><img alt='' src='nope.png'>"
+                                              "<script>console.error('planted')</script>")
+            run = lambda f: subprocess.run(["node", str(self.SCRIPT), Path(d).as_uri() + "/", f"{d}/out", f, "--sizes", "390x844"],
+                                           capture_output=True, text=True, timeout=90)
+            bad = run("bad.html")
+            if bad.returncode == 2:  # Playwright or Chrome is not installed on this machine
+                self.skipTest(bad.stderr.strip().splitlines()[0])
+            self.assertEqual(bad.returncode, 1, bad.stdout)
+            for s in ("div#wide", "nope.png", "planted"):
+                self.assertIn(s, bad.stdout)
+            good = run("good.html")
+            self.assertEqual(good.returncode, 0, good.stdout)
 
 
 class Hooks(unittest.TestCase):

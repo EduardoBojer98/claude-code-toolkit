@@ -158,7 +158,7 @@ loop always ends (tested).
 ## 8. Skills and plugins: global vs per project
 
 One skill per job (2026-12-18 curation, see docs/ORCHESTRATION-PLAN.md). Global: debug, orchestrate,
-web-dev-standards, local-models, switch-account, hallmark (new designs), impeccable (critique/polish),
+web-dev-standards, local-models, switch-account, website-qa (pre-launch audit), hallmark (new designs), impeccable (critique/polish),
 improve-animations, modern-web-guidance, ponytail, humanizer, last30days, playwright, claude-seo (SEO/AEO/GEO),
 wordpress-official-agent-skills, shopify-ai-toolkit. `hooks/skill-router.py` names the right skill per prompt.
 Removed as overlapping: taste-skill, ui-ux-pro-max, frontend-design, example-skills, plannotator, astryx,

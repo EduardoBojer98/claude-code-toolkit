@@ -14,6 +14,11 @@ from pathlib import Path
 
 # (category, prompt regex, skills to call in order, plugin that provides them or None, enable-plugins profile)
 ROUTES = [
+    # First: a long QA brief also mentions SEO, animation and bugs, and only MAX routes are named.
+    ("Website QA", r"\b(website[- ]qa|qa (audit|pass|test(ing)?|report)|(full|complete|website|site) qa|quality assurance|"
+     r"qa (the|this|my|our) .{0,30}(site|website|store|shop)|(production|release|launch)[- ]readiness|"
+     r"test (the |this |my |our )?(whole|entire|full|complete) (web ?site|site|store)|cross-?browser test\w*)\b",
+     ["website-qa"], None, None),
     ("SEO / AEO / GEO", r"\b(seo|aeo|geo\b|answer engine|generative engine|ai overviews?|llms\.txt|schema(\.org)? markup|"
      r"json-?ld|structured data|meta (title|description)s?|sitemap|robots\.txt|search console|rank(ing)?s?\b|keywords? research|"
      r"backlinks?|hreflang|serp)", ["claude-seo:seo", "claude-seo:seo-geo"], "claude-seo@agricidaniel-claude-seo", None),
@@ -113,6 +118,10 @@ def _test():
     assert "`hallmark`" in route("build a landing page for a dentist", allp)
     assert "`humanizer:humanizer`" in route("draft cold emails for 20 leads", allp)
     assert "wordpress-router" in route("add an ACF field to the WordPress theme", allp)
+    assert "`website-qa`" in route("run a complete website QA audit: animation, SEO, broken links", allp)
+    assert "`website-qa`" in route("test the entire website before launch", allp)
+    assert "`website-qa`" not in route("audit the SEO of the entire website", allp)
+    assert "`website-qa`" not in route("brief the qa agent for this task", allp)
     assert route("/orchestrate fix it", allp) == ""
     assert route("rename this variable", allp) == ""
     assert route("seo bug error broken accessibility lcp", allp).count("\n- ") == MAX

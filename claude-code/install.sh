@@ -123,7 +123,7 @@ p() { PLAN+=("$1"$'\t'"$2"); }
 p "$SRC/claude-code/CLAUDE.md" "$DEST/CLAUDE.md"
 for f in "$HERE"/agents/*.md; do p "$SRC/claude-code/agents/$(basename "$f")" "$DEST/agents/$(basename "$f")"; done
 p "$SRC/claude-code/hooks" "$DEST/hooks/claude-setup"
-for s in debug orchestrate local-models switch-account; do p "$SRC/claude-code/skills/$s" "$DEST/skills/$s"; done
+for s in debug orchestrate local-models switch-account website-qa; do p "$SRC/claude-code/skills/$s" "$DEST/skills/$s"; done
 p "$SRC/skills/web-dev-standards" "$DEST/skills/web-dev-standards"
 # Local mode: ~/.claude-local holds only what a small model can use, and never a Claude login.
 p "$SRC/local/CLAUDE.md" "$LOCAL/CLAUDE.md"

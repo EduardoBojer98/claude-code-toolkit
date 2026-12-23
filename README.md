@@ -129,6 +129,7 @@ your call under Anthropic's terms.
 | Agent | `implementer`, `qa`, `reviewer` | bounded edits; independent testing; read-only review |
 | Skill | `/orchestrate` | own a task end to end with acceptance criteria and proof, or `--review` until approved |
 | Skill | `debug`, `web-dev-standards`, `local-models` | root-cause debugging; web build standards; check for better local models |
+| Skill | `/website-qa` | full website QA audit: 25-viewport sweep, functional, forms, a11y, performance, fixes, readiness report |
 | Skill | `/switch-account` | handoff + resume steps for moving a task to your other account |
 | Skill (local) | `/handoff` | write a validated handoff for `claude-cloud --handoff` |
 | Hook | `guard-bash.sh`, `guard-secrets.sh` | block dangerous shell commands and credential leaks (both modes) |

@@ -29,7 +29,7 @@ check_link() {  # $1 target, $2 expected source
 check_link "$DEST/CLAUDE.md" "$REPO/claude-code/CLAUDE.md"
 for f in "$REPO"/claude-code/agents/*.md; do check_link "$DEST/agents/$(basename "$f")" "$f"; done
 check_link "$DEST/hooks/claude-setup" "$REPO/claude-code/hooks"
-for s in debug orchestrate local-models switch-account; do check_link "$DEST/skills/$s" "$REPO/claude-code/skills/$s"; done
+for s in debug orchestrate local-models switch-account website-qa; do check_link "$DEST/skills/$s" "$REPO/claude-code/skills/$s"; done
 check_link "$DEST/skills/web-dev-standards" "$REPO/skills/web-dev-standards"
 for b in claude-local claude-cloud claude-bench claude-doctor claude-setup-test claude-desktop-sync local-llm security-scan open-higgsfield; do
   check_link "$HOME/.local/bin/$b" "$REPO/claude-code/bin/$b"
