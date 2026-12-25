@@ -5,7 +5,7 @@ everyday work for free; Claude does what the local model cannot; switching betwe
 yours, never automatic.
 
 [How it works](#how-it-works) · [Requirements](#requirements) · [Install](#install) · [Daily use](#daily-use) ·
-[Escalation and handoff](#escalation-and-handoff) · [Two accounts](#two-accounts) · [What's included](#whats-included) ·
+[Escalation and handoff](#escalation-and-handoff) · [What's included](#whats-included) ·
 [Session dashboard](#session-dashboard) · [Benchmarks](#benchmarks) · [Security](#security) ·
 [Update, troubleshoot, uninstall](#update-troubleshoot-uninstall) · [Docs](#docs)
 
@@ -91,28 +91,6 @@ In local mode a hook decides, not the model:
 
 Type `/handoff` in a local session to hand off on purpose. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) §3.
 
-## Two accounts
-
-Use this to continue a task on your other Claude account. Every login on this machine shares transcripts
-(`~/.claude/projects/`), memory, CLAUDE.md, skills and settings. The desktop app keeps only its sidebar list
-per account (`~/.config/Claude/claude-code-sessions/<account>/<org>/`).
-
-1. In the session, type `/switch-account`. It writes a validated `.handoff/HANDOFF.md` and prints the session id.
-2. Close Claude sessions in terminals and VS Code, then press **Switch** in Claude Desktop Account Manager. It
-   switches Desktop, the terminal and VS Code, and syncs the sidebar. Don't sign out yourself: that ends the
-   saved login.
-3. Desktop: open the session from the sidebar. Terminal: run `claude --resume <session id>`.
-4. Fallback: start a new session in the same folder and say "continue from .handoff/HANDOFF.md".
-
-Without Account Manager: sign out, sign in to the other account, quit the app, run `claude-desktop-sync` and reopen
-it. `--list` shows accounts and session counts; `--dry-run` shows what would be copied.
-
-`claude-desktop-sync` copies only the missing sidebar entries into the signed-in account. It drops
-account-bound connector ids and backs up first (`~/.config/Claude/claude-code-sessions-backup-*.tar.gz`). It
-refuses to run while the app is open. The file layout is undocumented, so an app update can break it.
-Advertised plan limits "assume ordinary, individual usage". Using a second account to get around a limit is
-your call under Anthropic's terms.
-
 ## What's included
 
 | Kind | Name | Does |
@@ -121,7 +99,7 @@ your call under Anthropic's terms.
 | Command | `claude-bench` | benchmark models as the Claude Code agent (below) |
 | Command | `claude-doctor` | read-only health check: links, hooks, settings, local mode, Ollama, plugins, context size |
 | Command | `claude-setup-test` | offline test suite (no network, no usage) |
-| Command | `claude-desktop-sync` | list the other account's desktop sessions in the signed-in account's sidebar ([Two accounts](#two-accounts)) |
+| Command | `claude-desktop-sync` | list the other account's desktop sessions in the signed-in account's sidebar |
 | Command | `local-llm` | one-shot local prompt for digests inside cloud sessions (`-m general\|code\|write`) |
 | Command | `security-scan` | gitleaks + OSV-Scanner + Semgrep + WordPress plugin advisories |
 | Command | `open-higgsfield` | image and video studio ([wide-trace/open-higgsfield](https://github.com/wide-trace/open-higgsfield)): clones and installs on first run, serves localhost:3070 |
