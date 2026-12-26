@@ -113,6 +113,18 @@ humanizer: rewrite AI-sounding prose so it reads human, via `/humanizer`.
 claude plugin marketplace add blader/humanizer && claude plugin install humanizer@humanizer --scope user
 ```
 
+MotionSites: cinematic scroll sites, walk-in sites and landing pages from finished designs (3 skills). On everywhere; name the skill to use it, the router still picks `hallmark`.
+
+```bash
+claude plugin marketplace add Motionsites-AI/claude-skill && claude plugin install motionsites-web-builder@motionsites --scope user
+```
+
+Matt Pocock's skills: grilling, spec/ticket flows, TDD, code review, domain modelling (27 skills). On everywhere; run `/mattpocock-skills:setup-matt-pocock-skills` once per repo before the ticket/spec skills.
+
+```bash
+claude plugin install mattpocock-skills@claude-plugins-official --scope user
+```
+
 Official WordPress skills, Shopify AI Toolkit (on everywhere) and Cloudflare (per project: `enable-plugins.sh cloudflare .`):
 
 ```bash

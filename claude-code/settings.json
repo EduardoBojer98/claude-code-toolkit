@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "autoCompactWindow": 400000,
+  "remoteControlAtStartup": false,
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "2",
@@ -191,6 +192,8 @@
     "last30days@last30days-skill": true,
     "claude-seo@agricidaniel-claude-seo": true,
     "humanizer@humanizer": true,
+    "motionsites-web-builder@motionsites": true,
+    "mattpocock-skills@claude-plugins-official": true,
     "shopify-ai-toolkit@claude-plugins-official": true,
     "cloudflare@claude-plugins-official": false
   },
@@ -262,6 +265,12 @@
       "source": {
         "source": "github",
         "repo": "blader/humanizer"
+      }
+    },
+    "motionsites": {
+      "source": {
+        "source": "github",
+        "repo": "Motionsites-AI/claude-skill"
       }
     }
   },
