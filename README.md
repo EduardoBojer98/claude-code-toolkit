@@ -74,7 +74,9 @@ claude-cloud                    # Claude, for what local can't do
 - `claude-cloud` removes any `ANTHROPIC_BASE_URL`, token or model override from the environment first, so cloud
   work always runs on your normal login.
 - Start a local prompt with `local:` to skip escalation for it.
-- Per-project plugin groups (off globally to keep context small):
+- Skills load by themselves: `skill-router.py` sees from the files (or the prompt) whether a project is WordPress, Shopify
+  or custom, and has Claude read the matching skill even while its plugin is off.
+- Optional, for a plugin's MCP server or agents in one project:
   `bash claude-code/enable-plugins.sh <wordpress|shopify|seo|cloudflare|motion|figma> .`
 
 ## Escalation and handoff

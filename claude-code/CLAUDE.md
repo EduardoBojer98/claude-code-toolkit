@@ -83,6 +83,6 @@ Delegate only to keep noisy output out of context or for self-contained work:
 
 ## Per-project setup (only when asked to "set up" a project)
 1. No `CLAUDE.md` → `cp ~/Documents/projects/claude-setup/templates/CLAUDE.md .` and fill in the commands.
-2. Per-project tools: `bash ~/Documents/projects/claude-setup/claude-code/enable-plugins.sh
-   <wordpress|shopify|seo|cloudflare|motion|figma> .` (new session to apply).
+2. Skills need no setup: `skill-router` detects WordPress, Shopify or custom. Only for a plugin's MCP server or agents:
+   `bash ~/Documents/projects/claude-setup/claude-code/enable-plugins.sh <seo|cloudflare|figma|…> .` (new session).
 3. Playwright: add `.playwright-mcp/` to `.gitignore`. Report what was added.

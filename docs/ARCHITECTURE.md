@@ -160,11 +160,13 @@ loop always ends (tested).
 One skill per job (2026-12-18 curation, see docs/ORCHESTRATION-PLAN.md). Global: debug, orchestrate,
 web-dev-standards, local-models, switch-account, website-qa (pre-launch audit), hallmark (new designs), impeccable (critique/polish),
 improve-animations, modern-web-guidance, ponytail, humanizer, playwright. `hooks/skill-router.py` names the right
-skill per prompt, or the profile to turn on when its plugin is off.
+skill per prompt. It also detects the project type from its files (WordPress, Shopify, custom site), and when a plugin is
+off it has Claude read the skill file from `~/.claude/plugins/cache` (allowed read-only in settings), so nothing needs
+enabling and the skill costs no context until it is used.
 Removed as overlapping: taste-skill, ui-ux-pro-max, frontend-design, example-skills, plannotator, astryx,
 playground, five extra animation skills, HyperFrames (in `~/.claude/skills/.trash/2026-12-18`).
 
-Per project (`enable-plugins.sh <profile> .`, writes the project's git-ignored `.claude/settings.local.json`):
+Optional per project, for the plugin's MCP server, agents and hooks (`enable-plugins.sh <profile> .`, writes the project's git-ignored `.claude/settings.local.json`):
 `wordpress` (official WordPress skills + wp-dev-skills), `shopify` (shopify-ai-toolkit), `seo` (claude-seo),
 `cloudflare` (skills + MCP), `motion` (gsap), `figma`.
 

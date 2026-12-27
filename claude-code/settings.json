@@ -63,6 +63,7 @@
       "WebFetch(domain:nodejs.org)",
       "WebFetch(domain:docs.lando.dev)",
       "WebFetch(domain:code.claude.com)",
+      "Read(~/.claude/plugins/cache/**)",
       "Bash(claude-setup-test)",
       "Bash(claude-doctor)"
     ],

@@ -52,6 +52,7 @@ class ConfigFiles(unittest.TestCase):
         for m in s["modelSettings"].values():
             self.assertIn(m.get("effortLevel", "medium"), EFFORTS)
         self.assertIn(s["env"]["CLAUDE_CODE_SUBAGENT_MODEL"], AGENT_MODELS)
+        self.assertIn("Read(~/.claude/plugins/cache/**)", s["permissions"]["allow"], "skill-router points at files there")
         for state in s["skillOverrides"].values():
             self.assertIn(state, {"on", "name-only", "user-invocable-only", "off"})
         for event, groups in s["hooks"].items():
@@ -143,6 +144,43 @@ class Hooks(unittest.TestCase):
     def test_skill_router_self_test(self):
         p = subprocess.run(["python3", str(HOOKS / "skill-router.py"), "--test"], capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_skill_router_knows_the_project_and_reads_plugins_that_are_off(self):
+        with tempfile.TemporaryDirectory() as t:
+            home, plug = Path(t, "home"), Path(t, "home/.claude/plugins/cache/wp")
+            (plug / "skills/wordpress-router").mkdir(parents=True)
+            skill = plug / "skills/wordpress-router/SKILL.md"
+            skill.write_text("x")
+            pid = "wordpress-official-agent-skills@wordpress-official-agent-skills"
+            (home / ".claude/plugins/installed_plugins.json").write_text(json.dumps({"plugins": {pid: [{"installPath": str(plug)}]}}))
+
+            def ask(files, prompt="make the header bigger", sub="", on=False):
+                (home / ".claude/settings.json").write_text(json.dumps({"enabledPlugins": {pid: on}}))
+                d = Path(tempfile.mkdtemp(dir=home))
+                (d / ".git").mkdir()
+                for name, text in files.items():
+                    (d / name).parent.mkdir(parents=True, exist_ok=True)
+                    (d / name).write_text(text)
+                p = subprocess.run([str(HOOKS / "skill-router.py")], input=json.dumps({"prompt": prompt, "cwd": str(d / sub)}),
+                                   capture_output=True, text=True, timeout=10, env=dict(os.environ, HOME=str(home)))
+                return p.stdout
+
+            for files, sub in (({"wp-config.php": ""}, ""), ({"site/wp-content/index.php": ""}, ""),
+                               ({".lando.yml": "name: x\nrecipe: wordpress\n"}, ""), ({"my.php": "<?php\n/*\n * Plugin Name: X\n */"}, ""),
+                               ({"style.css": "/*\nTheme Name: X\n*/", "vite.config.js": ""}, ""),
+                               ({"wp-content/themes/x/app/vite.config.js": ""}, "wp-content/themes/x/app")):
+                out = ask(files, sub=sub)
+                self.assertIn("WordPress project", out, files)
+                self.assertIn(f"Read `{skill}`", out, "an off plugin's skill is read from disk")
+                self.assertNotIn("enable-plugins", out, "no command for the user to run")
+            self.assertIn("`wordpress-official-agent-skills:wordpress-router`", ask({"wp-config.php": ""}, on=True))
+            shop = ask({"layout/theme.liquid": ""})
+            self.assertIn("Shopify project", shop)
+            self.assertIn("web-dev-standards", shop, "still useful when the Shopify plugin is not installed")
+            self.assertIn("custom site", ask({"astro.config.mjs": ""}))
+            self.assertEqual(ask({"main.py": ""}), "")
+            self.assertEqual(ask({"wp-config.php": ""}, prompt="commit and push"), "")
+            self.assertIn(f"Read `{skill}`", ask({}, prompt="create a WordPress website for a dentist"), "empty folder: the prompt decides")
 
     def test_guard_secrets_blocks_live_keys(self):
         key = "sk-ant-api03-" + "A" * 40

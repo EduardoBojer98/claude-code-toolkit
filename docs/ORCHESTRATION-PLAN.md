@@ -24,7 +24,7 @@ activation tests). Model era: Claude 5 (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5
 | Subagents | sonnet via env + frontmatter; Explore haiku; never per-call opus unless asked or failed twice |
 | Advisor | off by default (`advisorModel` removed); `/advisor fable` for one hard decision |
 | opusplan | not used (cache re-read on every plan toggle) |
-| Skill routing | `hooks/skill-router.py` (UserPromptSubmit): prompt regex -> exact skill, max 2 lines, 0 tokens on no match |
+| Skill routing | `hooks/skill-router.py` (UserPromptSubmit): project type from files + prompt regex -> exact skill (read from disk if its plugin is off), max 2 lines plus the project line, 0 tokens on no match |
 | Local models | `local-llm` optional; only Explore and `debug` mention it (the CLAUDE.md rule was cut 2026-12-27: unused) |
 | Context | one task per session; `/clear` over compaction |
 | Privacy | `OPT_OUT_INSTRUMENTATION=true`: Shopify AI Toolkit otherwise sends the verbatim prompt to shopify.dev |
@@ -40,9 +40,9 @@ other sessions, shell output), URLs and paths, and reads only the start and end 
 | Use case | Skill / plugin | Scope |
 |---|---|---|
 | Web build rules (WP, Shopify, Astro, React, a11y, perf, security) | web-dev-standards | global |
-| SEO / AEO / GEO, schema, sitemaps | claude-seo (`seo`, `seo-geo`) | per project (`enable-plugins.sh seo`) |
-| WordPress | wordpress-official-agent-skills (`wordpress-router`) | per project (`enable-plugins.sh wordpress`) |
-| Shopify | shopify-ai-toolkit (`shopify`) | per project (`enable-plugins.sh shopify`) |
+| SEO / AEO / GEO, schema, sitemaps | claude-seo (`seo`, `seo-geo`) | automatic (router); agents: `enable-plugins.sh seo` |
+| WordPress | wordpress-official-agent-skills (`wordpress-router`) | automatic (router) |
+| Shopify | shopify-ai-toolkit (`shopify`) | automatic (router) |
 | Cloudflare Workers/Wrangler | cloudflare plugin | per project (`enable-plugins.sh cloudflare`) |
 | New page / site design | hallmark | global |
 | Critique / polish / design system | impeccable (+5 agents) | global |
