@@ -3,6 +3,7 @@
 # Block (exit 2, reason on stderr goes back to Claude):
 #   - printing credential files or secret variables: `cat .env`, `printenv`, `source .env && echo $DB_PASS`,
 #     `python -c "open('.env')"`; overwriting a .env file: `> .env`, `cp x .env`, `sed -i … .env`;
+#   - a live-looking key in the command itself (checked by guard-secrets.sh);
 #   - force pushes in any form, piping a download into a shell, `rm -rf` on / or the home directory.
 # Ask (JSON permissionDecision "ask"): destructive git in forms the prefix permission rules miss
 #   (`git -C dir reset --hard`, `cd x && git clean -fd`, `git stash drop`, `git branch -D`, …).
@@ -13,6 +14,9 @@ input="$(cat)"
 command -v jq >/dev/null || exit 0
 cmd="$(jq -r '.tool_input.command // ""' <<<"$input")"
 [[ -n "$cmd" ]] || exit 0
+
+"$(dirname "${BASH_SOURCE[0]}")/guard-secrets.sh" <<<"$input"
+[[ $? -ne 2 ]] || exit 2
 
 readers='(cat|less|more|head|tail|bat|batcat|strings|xxd|od|base64|grep|rg|awk|sed|cp|scp|curl|nc)'
 secrets='(\.env(\.[A-Za-z0-9_-]+)?|\.ssh/id_[A-Za-z0-9_]+|\.credentials\.json|\.aws/credentials|\.npmrc|auth\.json|\.netrc|\.pgpass|server\.env|claude-free/token)'

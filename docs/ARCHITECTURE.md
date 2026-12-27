@@ -175,7 +175,7 @@ Serena (overlaps Grep/Read at these repo sizes, ~20 tools), ast-grep MCP (the CL
 
 | Hook | Event | Does |
 |---|---|---|
-| guard-secrets | PreToolUse Edit/Write | blocks live API keys/tokens in written content; blocks a `Write` over an existing `.env*` (templates excepted) |
+| guard-secrets | PreToolUse Edit/Write, and Bash via guard-bash | blocks live API keys/tokens in written content and in commands; blocks a `Write` over an existing `.env*` (templates excepted) |
 | guard-bash | PreToolUse Bash | **blocks**: printing credential files or secret variables, env dumps, scripts reading `.env`, overwriting `.env`, force pushes in any form, `curl … \| sh`, `rm -rf` on `/` or `~`. **asks**: destructive git in any form, including `git -C dir …` and chains the prefix rules miss (`reset --hard`, `clean -f`, `checkout .`/`--`, `branch -D`, `stash drop/clear`, `switch -f/--discard-changes`, `restore`, `rebase`, history rewrites) |
 | format-file | PostToolUse Edit/Write | the project's own Prettier, only with a Prettier config |
 | orchestrate-gate | Stop (cloud) | see §7 |

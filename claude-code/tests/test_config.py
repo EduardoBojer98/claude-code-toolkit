@@ -161,6 +161,19 @@ class Hooks(unittest.TestCase):
         ):
             self.assertEqual(run_hook("guard-secrets.sh", payload)[0], 0, payload)
 
+    def test_bash_commands_get_the_secret_check(self):
+        bash = lambda c: run_hook("guard-bash.sh", {"tool_name": "Bash", "tool_input": {"command": c}})
+        key = "AIza" + "B" * 35
+        header, body = "-----BEGIN " + "PRIVATE KEY-----", "M" * 64
+        for c in (f"curl 'https://x/api?key={key}'", f"cat > a.js <<'EOF'\nconst k = '{key}';\nEOF",
+                  f"cat > k.pem <<'EOF'\n{header}\n{body}\nEOF", f"printf '{header}\\n{body}' > k.pem"):
+            code, err = bash(c)
+            self.assertEqual(code, 2, c)
+            self.assertIn("guard-secrets", err)
+            self.assertNotIn(key, err)
+        for c in (f"rg -e '{header}' src/", 'curl -H "x-api-key: $API_KEY" https://x', "rg 'sk-ant-' ."):
+            self.assertEqual(bash(c)[0], 0, c)
+
     def test_guard_secrets_never_overwrites_env_files(self):
         with tempfile.TemporaryDirectory() as d:
             env, example, new = Path(d) / ".env", Path(d) / ".env.example", Path(d) / "fresh" / ".env"

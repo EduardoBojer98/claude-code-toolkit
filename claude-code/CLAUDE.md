@@ -26,8 +26,6 @@ Generate images or videos → `open-higgsfield` (studio on localhost:3070, user 
 
 ## Making changes
 - Smallest diff that solves it; match surrounding style; no drive-by refactors.
-- Change files with Edit/Write, not `python3 -`/`sed -i`/heredocs: the secret guard and formatter hooks only
-  see Edit/Write. Shell edits only for bulk mechanical changes across many files.
 - A new dependency, framework or abstraction needs a stated reason.
 - Secrets stay out of files, commits, logs and URLs: `.env` (gitignored) + `.env.example`.
 
