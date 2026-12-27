@@ -22,10 +22,10 @@ ROUTES = [
     ("SEO / AEO / GEO", r"\b(seo|aeo|geo\b|answer engine|generative engine|ai overviews?|llms\.txt|schema(\.org)? markup|"
      r"json-?ld|structured data|meta (title|description)s?|sitemap|robots\.txt|search console|rank(ing)?s?\b|keywords? research|"
      r"backlinks?|hreflang|serp)", ["claude-seo:seo", "claude-seo:seo-geo"], "claude-seo@agricidaniel-claude-seo", "seo"),
-    ("WordPress", r"\b(wordpress|wp-cli|\bwp\b|elementor|acf|scf|woocommerce|gutenberg|block theme|wp plugin|codemate starter)\b",
+    ("WordPress", r"\b(wordpress(?!\s*(,|·|(and|or|/) shopify|agenc|developer))|wp[- ](cli|admin|content|config|theme|plugin|site|block|starter)s?|elementor|acf|scf|woocommerce|gutenberg|block theme|codemate starter)\b",
      ["web-dev-standards", "wordpress-official-agent-skills:wordpress-router"],
      "wordpress-official-agent-skills@wordpress-official-agent-skills", "wordpress"),
-    ("Shopify", r"\b(shopify|liquid|metafields?|metaobjects?|theme check)\b", ["web-dev-standards", "shopify-plugin:shopify"],
+    ("Shopify", r"(?<!, )(?<!and )(?<!or )\bshopify\b(?!\s*(,|·|(and|or|/) \w+|agenc|developer))|\b(liquid (theme|template|section|snippet|file|code)s?|metafields?|metaobjects?|theme check)\b", ["web-dev-standards", "shopify-plugin:shopify"],
      "shopify-ai-toolkit@claude-plugins-official", "shopify"),
     ("Cloudflare", r"\b(cloudflare|wrangler|workers?\.dev|durable objects?|turnstile)\b", ["cloudflare:cloudflare"],
      "cloudflare@claude-plugins-official", "cloudflare"),
@@ -40,7 +40,11 @@ ROUTES = [
      ["modern-web-guidance:modern-web-guidance", "web-dev-standards"], None, None),
     ("Accessibility", r"\b(accessib\w+|a11y|wcag|screen ?readers?|aria|contrast ratio|keyboard nav\w*)\b",
      ["web-dev-standards", "modern-web-guidance:modern-web-guidance"], None, None),
-    ("Bug / failure", r"\b(bug|broken|not working|doesn'?t work|fails?|failing|error|exception|crash\w*|regression|500)\b",
+    ("Bug / failure", r"\b(bugs? (in|on|with|when|where)|(fix|this|the|a|another|found a) bug\b|"
+     r"(is|are|was|it'?s|its|still|got|looks?|behaves) (\w+ )?broken|broken (again|now|on|in|after)|(?<!what )(is|are|still) not working|"
+     r"(doesn'?t|didn'?t|stopped) work(ing)?|(it|app|page|site|build|tests?|deploy|install|ci|form) (is |are |keeps? |still )?(fail(s|ed|ing)?|crash(es|ed|ing)?)|"
+     r"(this|gets?|getting|got|gives?|throws?|shows?|fatal|returned) (me )?(an? |this )?error|error: |uncaught|stack ?trace|"
+     r"(http|error|status) 500|500 (error|internal))",
      ["debug"], None, None),
     ("Security / deploy", r"\b(security (scan|review|audit)|vulnerab\w+|before (deploy|release|launch)|go live|pentest)\b",
      ["web-dev-standards"], None, None),
@@ -72,9 +76,18 @@ def enabled_plugins(cwd):
     return {k for k, v in on.items() if v}
 
 
+# Turns Claude Code starts itself (agent reports, other sessions, shell output): the hook fires on these too.
+AUTO = ("Another Claude session sent", "This session is being continued", "<task-notification", "<side-sessions-event",
+        "<ci-monitor-event", "<bash-", "<local-command", "[Usage limit", "[Earlier usage")
+
+
 def route(prompt, plugins):
-    if prompt.lstrip().startswith("/"):
-        return ""  # user already chose a command or skill
+    prompt = re.sub(r"<system-reminder>.*?</system-reminder>", "", prompt, flags=re.S).strip()
+    if prompt.startswith(("/", *AUTO)):  # "/": the user already chose a command or skill
+        return ""
+    if len(prompt) > 1500:  # a long brief names its topic at the start or the end; the middle mentions everything
+        prompt = prompt[:1000] + "\n" + prompt[-500:]
+    prompt = re.sub(r"https?://\S+|\S*/\S*/\S*|\b[\w.-]+\.(org|com|net)\b", " ", prompt)  # names inside URLs and paths
     lines = []
     for cat, rx, skills, plugin, profile in ROUTES:
         if not re.search(rx, prompt, re.I):
@@ -127,6 +140,19 @@ def _test():
     assert "`website-qa`" not in route("brief the qa agent for this task", allp)
     assert route("/orchestrate fix it", allp) == ""
     assert route("rename this variable", allp) == ""
+    # real false positives: messages nobody typed, and topic words that are not the topic
+    for auto in ("<task-notification>\n<summary>the contact form is broken</summary>", "Another Claude session sent a message:\nthe WordPress build fails",
+                 "<system-reminder>\nfix the bug in the Shopify theme\n</system-reminder>", "<bash-input>wp plugin list</bash-input>"):
+        assert route(auto, allp) == "", auto
+    for p in ("show me the latest changes from this week", "is https://example.com/careers/wordpress-developer-job a good job",
+              "my wordpress.org username", "email agencies that do WordPress, Shopify and PHP", "add an error color and a 500 px column",
+              "handle the one exception if a backup fails", "make it look like liquid glass", "i dont work at my old job", "Make a list. " + "x " * 700 + "broken links in WordPress " + "y " * 400):
+        assert route(p, allp) == "", p
+    for p in ("the submit is not working here", "fix the bug in the menu", "this error appears when I log in", "the build fails on CI", "the app crashed again"):
+        assert "`debug`" in route(p, allp), p
+    assert "shopify-plugin:shopify" in route("add a metafield to the Shopify theme", allp)
+    assert "wordpress-router" in route("update the wp theme footer", allp)
+    assert "`debug`" in route("<system-reminder>\nx\n</system-reminder>\nthe menu is broken", allp)
     assert route("seo bug error broken accessibility lcp", allp).count("\n- ") == MAX
     print("ok")
 

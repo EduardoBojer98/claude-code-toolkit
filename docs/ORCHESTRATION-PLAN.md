@@ -32,8 +32,9 @@ activation tests). Model era: Claude 5 (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5
 Router check (2026-12-18, real `claude -p` sessions): soft wording loaded the skill 1/5; with the "MANDATORY" wording
 all 5 loaded the right skills (SEO → `claude-seo:seo`+`seo-geo`; WP bug → `web-dev-standards`+`wordpress-router`;
 landing → `web-dev-standards`+`hallmark`; Shopify → `web-dev-standards`+`shopify-plugin:shopify`; email →
-`humanizer:humanizer` on Sonnet and Opus). Known noise: keyword false positives ("redesign", "broken"), and it also
-fires on background-task notifications.
+`humanizer:humanizer` on Sonnet and Opus). Since 2026-12-27 it skips messages nobody typed (agent reports,
+other sessions, shell output), URLs and paths, and reads only the start and end of a long brief: 229 → 135 matches on
+903 past prompts.
 
 ## Skill set: one per job
 | Use case | Skill / plugin | Scope |
