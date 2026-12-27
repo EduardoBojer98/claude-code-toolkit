@@ -187,6 +187,8 @@ REMOVED = {"allow": ["Bash(claude-free -p *)", "Bash(local-llm-bench *)", "Bash(
            "deny": ["Agent(council-free)", "Agent(free-worker)"]}
 for k, rules in REMOVED.items():
     perm[k] = [r for r in perm.get(k, []) if r not in rules]
+# A `!` exception only works after the rule it relaxes, and the union above keeps the user's old order.
+perm["deny"].sort(key=lambda r: "(!" in r)
 for ev, groups in out.get("hooks", {}).items():  # the two Stop gates merged into orchestrate-gate.sh
     out["hooks"][ev] = [g for g in groups
                         if not any(s in h.get("command", "") for h in g.get("hooks", []) for s in ("council-gate.sh", "po-gate.sh"))]

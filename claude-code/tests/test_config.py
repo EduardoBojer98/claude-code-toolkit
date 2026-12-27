@@ -267,7 +267,7 @@ class Installer(unittest.TestCase):
         (cfg / "agents").mkdir()
         (cfg / "settings.json").write_text(json.dumps({
             "theme": "dark", "effortLevel": "xhigh",
-            "permissions": {"allow": ["Bash(make *)", "Bash(claude-free -p *)"], "deny": ["Agent(council-free)", "Read(~/.x)"]},
+            "permissions": {"allow": ["Bash(make *)", "Bash(claude-free -p *)"], "deny": ["Read(!**/.env.example)", "Read(**/.env.*)", "Agent(council-free)", "Read(~/.x)"]},
             "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "~/.claude/hooks/claude-setup/council-gate.sh"}]},
                                {"hooks": [{"type": "command", "command": "my-own-stop-hook"}]}]},
             "enabledPlugins": {"claude-seo@agricidaniel-claude-seo": True, "my-plugin@x": True}}))
@@ -302,6 +302,9 @@ class Installer(unittest.TestCase):
             self.assertNotIn("Bash(claude-free -p *)", s["permissions"]["allow"], "dead rule migrated away")
             self.assertEqual([r for r in s["permissions"]["deny"] if "Agent(" in r], [])
             self.assertIn("Read(~/.x)", s["permissions"]["deny"], "the user's own rule stays")
+            deny = s["permissions"]["deny"]
+            self.assertGreater(deny.index("Read(!**/.env.example)"), deny.index("Read(**/.env.*)"),
+                               "a `!` exception only works after the rule it relaxes")
             stops = json.dumps(s["hooks"]["Stop"])
             self.assertNotIn("council-gate", stops); self.assertIn("orchestrate-gate.sh", stops); self.assertIn("my-own-stop-hook", stops)
             self.assertIs(s["enabledPlugins"]["cloudflare@claude-plugins-official"], False, "Cloudflare is per project")
