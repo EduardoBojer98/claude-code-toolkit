@@ -141,7 +141,7 @@ its run.
 | reviewer | sonnet | read-only review: correctness, security and simplicity in one pass, or one lens if the brief names it |
 | qa | sonnet | independent acceptance test, tries to break it |
 
-Five instead of eleven. Digests still go to `local-llm` first (0 cost).
+Five instead of eleven. `local-llm` stays available for digests, but is no longer a standing rule (it was ignored).
 
 ## 7. Orchestration: one skill, one gate
 

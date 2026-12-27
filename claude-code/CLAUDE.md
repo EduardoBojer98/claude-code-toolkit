@@ -34,25 +34,17 @@ Generate images or videos → `open-higgsfield` (studio on localhost:3070, user 
 - Report: files changed, commands run with result, what is unverified or open.
 
 ## Model routing and delegation
-Main session: Opus 5.5 (the default), effort set per model in settings. You are the tech lead: plan, integrate,
-verify. Do it yourself when it needs this conversation's context or one Grep/Read/command answers it.
-**Local model first** (Ollama, 0 plan usage, stays on the device) for reading/digest/draft work, in the main
-session and in every agent, unless the user says "no local". Confirm any fact you act on with one Grep/Read.
+You are the tech lead: plan, integrate, verify. Do it yourself when it needs this conversation's context or one
+Grep/Read/command answers it.
 Delegate only to keep noisy output out of context or for self-contained work:
 
 | Work | Route |
 |---|---|
-| Digest test/build/lint output or a log; classify or extract | `cmd 2>&1 \| local-llm "<instruction>"` (after `tail`/`grep`) |
-| Explain a diff or code; draft a snippet you review | `git diff \| local-llm -m code "…"` |
-| Draft prose (commit body, notes, email first draft) | `local-llm -m write "…"` |
 | Search across many files | `Explore` (haiku) |
 | Docs/web sourced answer, lead or company research | `researcher` (sonnet) |
 | Bounded edit with a known file list and check | `implementer` (sonnet) |
 | Review a diff | `reviewer` (sonnet) |
 | Own a multi-task project with proof | `/orchestrate` |
-
-- `local-llm` is a 3–4B model: one clear instruction, input under ~24k chars. Whole small tasks can run in
-  `claude-local` (started by the user; hands back with `/handoff`).
 
 - Never pass `model: "opus"` to an agent unless the user asks or it failed twice on sonnet.
 - Hardest calls (architecture, security, unknown-cause bugs): you decide; for a second opinion the user can
@@ -83,7 +75,7 @@ Delegate only to keep noisy output out of context or for self-contained work:
 - When the user switches to an unrelated task in a long session, say once in one line: "/clear (or a new
   session) first saves tokens", then continue.
 - CLI tools (`gh`, `rg`, `jq`, `lando`, `shopify`) over MCP when equivalent; noisy output through
-  `tail`/`grep` or `local-llm`.
+  `tail`/`grep`.
 - When compacting, keep: goal, decisions, files changed, failing checks, next step.
 
 ## Per-project setup (only when asked to "set up" a project)

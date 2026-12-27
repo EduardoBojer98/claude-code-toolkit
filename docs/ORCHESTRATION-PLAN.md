@@ -25,7 +25,7 @@ activation tests). Model era: Claude 5 (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5
 | Advisor | off by default (`advisorModel` removed); `/advisor fable` for one hard decision |
 | opusplan | not used (cache re-read on every plan toggle) |
 | Skill routing | `hooks/skill-router.py` (UserPromptSubmit): prompt regex -> exact skill, max 2 lines, 0 tokens on no match |
-| Local models | `local-llm` first for digest/explain/draft in main session and agents (Explore has its own line) |
+| Local models | `local-llm` optional; only Explore and `debug` mention it (the CLAUDE.md rule was cut 2026-12-27: unused) |
 | Context | one task per session; `/clear` over compaction |
 | Privacy | `OPT_OUT_INSTRUMENTATION=true`: Shopify AI Toolkit otherwise sends the verbatim prompt to shopify.dev |
 
@@ -33,7 +33,7 @@ Router check (2026-12-18, real `claude -p` sessions): soft wording loaded the sk
 all 5 loaded the right skills (SEO → `claude-seo:seo`+`seo-geo`; WP bug → `web-dev-standards`+`wordpress-router`;
 landing → `web-dev-standards`+`hallmark`; Shopify → `web-dev-standards`+`shopify-plugin:shopify`; email →
 `humanizer:humanizer` on Sonnet and Opus). Since 2026-12-27 it skips messages nobody typed (agent reports,
-other sessions, shell output), URLs and paths, and reads only the start and end of a long brief: 229 → 135 matches on
+other sessions, shell output), URLs and paths, and reads only the start and end of a long brief: 229 → 134 matches on
 903 past prompts.
 
 ## Skill set: one per job
