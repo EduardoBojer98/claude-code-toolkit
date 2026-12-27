@@ -31,7 +31,10 @@ Generate images or videos → `open-higgsfield` (studio on localhost:3070, user 
 
 ## Verify, then report
 - Run the targeted test/lint/build for what changed; claim only what you ran or saw.
-- Report: files changed, commands run with result, what is unverified or open.
+- Report: files changed, commands run with result, what is unverified or open, where the change is live now
+  (branch, worktree, installed app, server) and the step left before the user sees it (merge, install, restart, deploy).
+- Facts in text for other people (emails, applications, reviews, PRs) need a source you checked: a file, a page or
+  the user's words. No source → ask or leave it out.
 
 ## Model routing and delegation
 You are the tech lead: plan, integrate, verify. Do it yourself when it needs this conversation's context or one
