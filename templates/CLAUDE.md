@@ -21,6 +21,7 @@ HTML comments like this one are stripped before Claude sees the file. -->
 - Local: <how to run>
 - Staging: <URL, how to deploy>
 - Production: <host, how to deploy, who approves>
+- How a change goes live: <which checkout or branch is in use, and the step after an edit: build | restart | install | deploy>
 
 ## Project rules
 - Code style: <follows existing theme / WPCS / project ESLint config>
