@@ -23,7 +23,16 @@ secrets='(\.env(\.[A-Za-z0-9_-]+)?|\.ssh/id_[A-Za-z0-9_]+|\.credentials\.json|\.
 
 # Template files are fine; counting/quiet matches don't print values.
 check="$(sed -E -e 's/\.env\.(example|sample|dist|template)//g' \
-  -e 's/(grep|rg)[[:space:]]+-[A-Za-z]*[cqlL][^;&|]*//g' <<<"$cmd")"
+  -e 's/(grep|rg)[[:space:]]+-[A-Za-z]*[cqlL][^;&|]*//g' \
+  -e 's/(process|import\.meta)\.env(\??\.[A-Za-z_]|\[)/ENV\2/g' <<<"$cmd")"  # one variable in code, not a .env file
+
+# `env` output is fine as names only, or filtered to desktop/locale/path variables. An allowlist on purpose: a free
+# filter such as `env | grep STRIPE` prints the key. Short quoted words ("env|model" in a regex) are not commands.
+n='\^?_*(WAYLA(ND)?|DISPLAY|DBUS|XDG|GTK|GDK|QT_|EGL|IM_MOD|HYPR|LC_|NODE_ENV|PATH)[A-Z_]*=?'
+envcheck="$(sed -E \
+  -e "s/(env|printenv)[[:space:]]*\|[[:space:]]*(grep|rg)([[:space:]]+-[iEnow]+)*[[:space:]]+(['\"]?)${n}(\\\\?\|${n})*\4([[:space:];&|)]|$)/FILTERED /gI" \
+  -e "s/(env|printenv)[[:space:]]*\|[[:space:]]*cut[[:space:]]+-d ?['\"]?=['\"]?[[:space:]]+-f ?1([[:space:];&|)]|$)/FILTERED /g" \
+  -e "s/\"[^\"[:space:];&]*\"/Q/g" -e "s/'[^'[:space:];&]*'/Q/g" <<<"$check")"
 
 # A reader command whose arguments name a secret file as its own path token (not e.g. process.env).
 if grep -qE "(^|[;&|[:space:]])${readers}[[:space:]]([^;&|]*[[:space:]/'\"=])?${secrets}(['\"]|[[:space:];&|]|$)" <<<"$check"; then
@@ -34,10 +43,13 @@ fi
 envfile='\.env(\.[A-Za-z0-9_-]+)?(['"'"'"[:space:]);&|]|$)'
 why=""
 # Whole-environment dumps (bare env/printenv/export -p/declare -x).
-if grep -qE '(^|[;&|[:space:]])(env|printenv)[[:space:]]*($|[;&|>])|(^|[;&|[:space:]])(export -p|declare -[xp])([[:space:]]*($|[;&|>]))' <<<"$check"; then
-  why="it would print every environment variable"
+if grep -qE '(^|[;&|[:space:]])(env|printenv)[[:space:]]*($|[;&|>])|(^|[;&|[:space:]])(export -p|declare -[xp])([[:space:]]*($|[;&|>]))' <<<"$envcheck"; then
+  why="it would print environment variables with their values (names only: env | cut -d= -f1; one variable: printenv NAME)"
 # Echoing a secret-looking variable, e.g. after `source .env`.
 elif grep -qiE '((echo|printf)[[:space:]][^;&|]*\$\{?|printenv[[:space:]]+)[a-z0-9_]*(key|token|secret|pass|passwd|password|credentials?)([^a-z0-9_]|$)' <<<"$check"; then
+  why="it would print a secret variable"
+# The same through process.env: console.log/.write in code, or `node -p`.
+elif grep -qiE "(console\.[a-z]+\(|\.write\(|node[[:space:]]([^;&|]*[[:space:]])?(-p|-pe|--print)[[:space:]])[^;&|]*process\.env(\??\.|\[['\"])[a-z0-9_]*(key|token|secret|pass|credential)" <<<"$cmd"; then
   why="it would print a secret variable"
 # A script reading a .env file directly.
 elif grep -qE "(python3?|node|php|ruby|perl|deno|bun)[[:space:]][^;&|]*${envfile}" <<<"$check"; then
