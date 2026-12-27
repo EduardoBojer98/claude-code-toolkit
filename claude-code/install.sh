@@ -192,8 +192,14 @@ perm["deny"].sort(key=lambda r: "(!" in r)
 for ev, groups in out.get("hooks", {}).items():  # the two Stop gates merged into orchestrate-gate.sh
     out["hooks"][ev] = [g for g in groups
                         if not any(s in h.get("command", "") for h in g.get("hooks", []) for s in ("council-gate.sh", "po-gate.sh"))]
-for p in ("searchfit-seo@synced", "cloudflare@claude-plugins-official"):
-    out.setdefault("enabledPlugins", {})[p] = False  # cloudflare: per project via enable-plugins.sh cloudflare
+plugins = out.setdefault("enabledPlugins", {})
+for p in ("searchfit-seo@synced", "cloudflare@claude-plugins-official",  # per project via enable-plugins.sh
+          "claude-seo@agricidaniel-claude-seo", "shopify-ai-toolkit@claude-plugins-official",
+          "wordpress-official-agent-skills@wordpress-official-agent-skills"):
+    plugins[p] = False
+for p in ("last30days@last30days-skill", "motionsites-web-builder@motionsites", "mattpocock-skills@claude-plugins-official"):
+    if p in plugins:  # dropped from the setup: off until the user uninstalls it
+        plugins[p] = False
 print(json.dumps(out, indent=2))
 PY
 )" || { echo "ABORT: could not merge settings (is $target valid JSON?). Nothing changed." >&2; exit 1; }

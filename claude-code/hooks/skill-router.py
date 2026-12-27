@@ -21,12 +21,12 @@ ROUTES = [
      ["website-qa"], None, None),
     ("SEO / AEO / GEO", r"\b(seo|aeo|geo\b|answer engine|generative engine|ai overviews?|llms\.txt|schema(\.org)? markup|"
      r"json-?ld|structured data|meta (title|description)s?|sitemap|robots\.txt|search console|rank(ing)?s?\b|keywords? research|"
-     r"backlinks?|hreflang|serp)", ["claude-seo:seo", "claude-seo:seo-geo"], "claude-seo@agricidaniel-claude-seo", None),
+     r"backlinks?|hreflang|serp)", ["claude-seo:seo", "claude-seo:seo-geo"], "claude-seo@agricidaniel-claude-seo", "seo"),
     ("WordPress", r"\b(wordpress|wp-cli|\bwp\b|elementor|acf|scf|woocommerce|gutenberg|block theme|wp plugin|codemate starter)\b",
      ["web-dev-standards", "wordpress-official-agent-skills:wordpress-router"],
-     "wordpress-official-agent-skills@wordpress-official-agent-skills", None),
+     "wordpress-official-agent-skills@wordpress-official-agent-skills", "wordpress"),
     ("Shopify", r"\b(shopify|liquid|metafields?|metaobjects?|theme check)\b", ["web-dev-standards", "shopify-plugin:shopify"],
-     "shopify-ai-toolkit@claude-plugins-official", None),
+     "shopify-ai-toolkit@claude-plugins-official", "shopify"),
     ("Cloudflare", r"\b(cloudflare|wrangler|workers?\.dev|durable objects?|turnstile)\b", ["cloudflare:cloudflare"],
      "cloudflare@claude-plugins-official", "cloudflare"),
     ("GSAP animation", r"\b(gsap|scrolltrigger)\b", ["gsap-skills:gsap-core"], "gsap-skills@gsap-skills", "motion"),
@@ -46,8 +46,6 @@ ROUTES = [
      ["web-dev-standards"], None, None),
     ("Copy / outreach writing", r"\b(cold e-?mails?|outreach|copy ?writ\w*|rewrite (the )?(text|copy)|blog post|newsletter|"
      r"humani[sz]e|sounds? (like )?ai|linkedin post|proposal)\b", ["humanizer:humanizer"], None, None),
-    ("Recent research", r"\b(latest|recent(ly)?|this (week|month)|last \d+ days|what'?s new|trending|news)\b",
-     ["last30days:last30days"], "last30days@last30days-skill", None),
     ("Code review", r"\b(review (this|my|the) (code|pr|diff|change|commit)|code review|over-?engineer\w*)\b",
      ["ponytail:ponytail-review"], "ponytail@ponytail", None),
     ("Office files", r"\.(pdf|docx|xlsx|pptx)\b|\b(pdf|word doc|spreadsheet|excel|powerpoint|slide deck)\b",
@@ -83,7 +81,9 @@ def route(prompt, plugins):
             continue
         if plugin and plugin not in plugins:
             if profile:
-                lines.append(f"- {cat}: the plugin for this is off in this project. Tell the user once: "
+                own = [s for s in skills if ":" not in s]  # skills that don't come from the plugin still load
+                lines.append(f"- {cat}: " + (f"Skill `{own[0]}`. " if own else "")
+                             + "The plugin for this is off in this project. Tell the user once: "
                              f"`bash ~/Documents/projects/claude-setup/claude-code/enable-plugins.sh {profile} .` "
                              f"then a new session; meanwhile use the skills that are on.")
             continue
@@ -113,7 +113,10 @@ def _test():
     allp = {r[3] for r in ROUTES if r[3]}
     assert "`claude-seo:seo`" in route("set up the seo and aeo for this website", allp)
     assert "enable-plugins.sh cloudflare" in route("deploy with wrangler", set())
-    assert "claude-seo:seo" not in route("improve SEO meta descriptions", set())
+    off = route("improve SEO meta descriptions", set())
+    assert "claude-seo:seo" not in off and "enable-plugins.sh seo" in off
+    off = route("add an ACF field to the WordPress theme", set())
+    assert "Skill `web-dev-standards`" in off and "enable-plugins.sh wordpress" in off and "wordpress-router" not in off
     assert "`debug`" in route("the contact form is broken", allp)
     assert "`hallmark`" in route("build a landing page for a dentist", allp)
     assert "`humanizer:humanizer`" in route("draft cold emails for 20 leads", allp)

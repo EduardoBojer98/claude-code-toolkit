@@ -2,7 +2,9 @@
 # Turn on plugins that are off at user level for ONE project only, via its .claude/settings.local.json
 # (personal, never committed). Run again with --off to turn them back off there.
 #
-#   bash claude-code/enable-plugins.sh wordpress [project-dir]   # WP Dev Skills (official WP skills are on globally)
+#   bash claude-code/enable-plugins.sh wordpress [project-dir]   # official WordPress skills + WP Dev Skills
+#   bash claude-code/enable-plugins.sh seo [project-dir]         # claude-seo: audits, schema, GEO
+#   bash claude-code/enable-plugins.sh shopify [project-dir]     # Shopify AI Toolkit
 #   bash claude-code/enable-plugins.sh cloudflare [project-dir]  # Cloudflare skills + MCP (Workers, Wrangler, Turnstile)
 #   bash claude-code/enable-plugins.sh figma [project-dir]       # Figma plugin + MCP (sign in via /mcp)
 #   bash claude-code/enable-plugins.sh motion [project-dir]      # GSAP skills, only for projects that use GSAP
@@ -10,7 +12,9 @@
 set -euo pipefail
 
 declare -A PROFILES=(
-  [wordpress]="wp-dev-skills@synced"
+  [wordpress]="wordpress-official-agent-skills@wordpress-official-agent-skills wp-dev-skills@synced"
+  [seo]="claude-seo@agricidaniel-claude-seo"
+  [shopify]="shopify-ai-toolkit@claude-plugins-official"
   [cloudflare]="cloudflare@claude-plugins-official"
   [figma]="figma@claude-plugins-official"
   [motion]="gsap-skills@gsap-skills"

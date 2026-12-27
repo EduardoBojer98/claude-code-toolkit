@@ -181,7 +181,7 @@
   "enabledPlugins": {
     "searchfit-seo@synced": false,
     "wp-dev-skills@synced": false,
-    "wordpress-official-agent-skills@wordpress-official-agent-skills": true,
+    "wordpress-official-agent-skills@wordpress-official-agent-skills": false,
     "figma@claude-plugins-official": false,
     "modern-web-guidance@googlechrome": true,
     "ponytail@ponytail": true,
@@ -189,12 +189,9 @@
     "session-dashboard@claude-setup": false,
     "gsap-skills@gsap-skills": false,
     "cowork-plugin-management@synced": false,
-    "last30days@last30days-skill": true,
-    "claude-seo@agricidaniel-claude-seo": true,
+    "claude-seo@agricidaniel-claude-seo": false,
     "humanizer@humanizer": true,
-    "motionsites-web-builder@motionsites": true,
-    "mattpocock-skills@claude-plugins-official": true,
-    "shopify-ai-toolkit@claude-plugins-official": true,
+    "shopify-ai-toolkit@claude-plugins-official": false,
     "cloudflare@claude-plugins-official": false
   },
   "skillOverrides": {
@@ -249,12 +246,6 @@
         "repo": "EduardoBojer98/claude-code-toolkit"
       }
     },
-    "last30days-skill": {
-      "source": {
-        "source": "github",
-        "repo": "mvanhorn/last30days-skill"
-      }
-    },
     "agricidaniel-claude-seo": {
       "source": {
         "source": "github",
@@ -265,12 +256,6 @@
       "source": {
         "source": "github",
         "repo": "blader/humanizer"
-      }
-    },
-    "motionsites": {
-      "source": {
-        "source": "github",
-        "repo": "Motionsites-AI/claude-skill"
       }
     }
   },

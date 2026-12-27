@@ -159,13 +159,14 @@ loop always ends (tested).
 
 One skill per job (2026-12-18 curation, see docs/ORCHESTRATION-PLAN.md). Global: debug, orchestrate,
 web-dev-standards, local-models, switch-account, website-qa (pre-launch audit), hallmark (new designs), impeccable (critique/polish),
-improve-animations, modern-web-guidance, ponytail, humanizer, last30days, playwright, claude-seo (SEO/AEO/GEO),
-wordpress-official-agent-skills, shopify-ai-toolkit. `hooks/skill-router.py` names the right skill per prompt.
+improve-animations, modern-web-guidance, ponytail, humanizer, playwright. `hooks/skill-router.py` names the right
+skill per prompt, or the profile to turn on when its plugin is off.
 Removed as overlapping: taste-skill, ui-ux-pro-max, frontend-design, example-skills, plannotator, astryx,
 playground, five extra animation skills, HyperFrames (in `~/.claude/skills/.trash/2026-12-18`).
 
 Per project (`enable-plugins.sh <profile> .`, writes the project's git-ignored `.claude/settings.local.json`):
-`wordpress` (wp-dev-skills), `cloudflare` (skills + MCP), `motion` (gsap), `figma`.
+`wordpress` (official WordPress skills + wp-dev-skills), `shopify` (shopify-ai-toolkit), `seo` (claude-seo),
+`cloudflare` (skills + MCP), `motion` (gsap), `figma`.
 
 Considered and not added: Context7 (researcher + allowed doc domains cover it without a global MCP listing),
 Serena (overlaps Grep/Read at these repo sizes, ~20 tools), ast-grep MCP (the CLI works through Bash).

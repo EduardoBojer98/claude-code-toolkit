@@ -91,5 +91,5 @@ Delegate only to keep noisy output out of context or for self-contained work:
 ## Per-project setup (only when asked to "set up" a project)
 1. No `CLAUDE.md` → `cp ~/Documents/projects/claude-setup/templates/CLAUDE.md .` and fill in the commands.
 2. Per-project tools: `bash ~/Documents/projects/claude-setup/claude-code/enable-plugins.sh
-   <wordpress|cloudflare|motion|figma> .` (new session to apply).
+   <wordpress|shopify|seo|cloudflare|motion|figma> .` (new session to apply).
 3. Playwright: add `.playwright-mcp/` to `.gitignore`. Report what was added.

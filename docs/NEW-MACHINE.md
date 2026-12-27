@@ -94,17 +94,10 @@ ponytail (smallest-change coding mode):
 claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope user
 ```
 
-last30days: research a topic across Reddit, HN, X, YouTube, GitHub, Polymarket (last 30 days). On everywhere, used via `/last30days <topic>`.
-On first run say **no** to browser-cookie reading and the Reddit login session; add API keys only for sources you miss.
+claude-seo: SEO audits, schema, Core Web Vitals, GEO/AI search (29 skills, 20 agents). Per project (`enable-plugins.sh seo .`); run `/seo setup` once and `/seo audit <url>`.
 
 ```bash
-claude plugin marketplace add mvanhorn/last30days-skill && claude plugin install last30days@last30days-skill --scope user
-```
-
-claude-seo: SEO audits, schema, Core Web Vitals, GEO/AI search (29 skills, 20 agents). On everywhere (~5k always-on tokens, worth it for client sites); run `/seo setup` once and `/seo audit <url>`.
-
-```bash
-claude plugin marketplace add AgriciDaniel/claude-seo && claude plugin install claude-seo@agricidaniel-claude-seo --scope user
+claude plugin marketplace add AgriciDaniel/claude-seo && claude plugin install claude-seo@agricidaniel-claude-seo --scope user && claude plugin disable claude-seo@agricidaniel-claude-seo
 ```
 
 humanizer: rewrite AI-sounding prose so it reads human, via `/humanizer`.
@@ -113,19 +106,7 @@ humanizer: rewrite AI-sounding prose so it reads human, via `/humanizer`.
 claude plugin marketplace add blader/humanizer && claude plugin install humanizer@humanizer --scope user
 ```
 
-MotionSites: cinematic scroll sites, walk-in sites and landing pages from finished designs (3 skills). On everywhere; name the skill to use it, the router still picks `hallmark`.
-
-```bash
-claude plugin marketplace add Motionsites-AI/claude-skill && claude plugin install motionsites-web-builder@motionsites --scope user
-```
-
-Matt Pocock's skills: grilling, spec/ticket flows, TDD, code review, domain modelling (27 skills). On everywhere; run `/mattpocock-skills:setup-matt-pocock-skills` once per repo before the ticket/spec skills.
-
-```bash
-claude plugin install mattpocock-skills@claude-plugins-official --scope user
-```
-
-Official WordPress skills, Shopify AI Toolkit (on everywhere) and Cloudflare (per project: `enable-plugins.sh cloudflare .`):
+Official WordPress skills, Shopify AI Toolkit and Cloudflare (per project: `enable-plugins.sh <wordpress|shopify|cloudflare> .`; run the installer after these, it switches them off globally):
 
 ```bash
 claude plugin marketplace add mralaminahamed/wordpress-official-agent-skills && claude plugin install wordpress-official-agent-skills@wordpress-official-agent-skills --scope user

@@ -140,6 +140,10 @@ class WebsiteQaSweep(unittest.TestCase):
 
 
 class Hooks(unittest.TestCase):
+    def test_skill_router_self_test(self):
+        p = subprocess.run(["python3", str(HOOKS / "skill-router.py"), "--test"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
     def test_guard_secrets_blocks_live_keys(self):
         key = "sk-ant-api03-" + "A" * 40
         code, err = run_hook("guard-secrets.sh", {"tool_name": "Write", "tool_input": {"file_path": "/p/config.php", "content": f"define('K', '{key}');"}})
@@ -270,7 +274,7 @@ class Installer(unittest.TestCase):
             "permissions": {"allow": ["Bash(make *)", "Bash(claude-free -p *)"], "deny": ["Read(!**/.env.example)", "Read(**/.env.*)", "Agent(council-free)", "Read(~/.x)"]},
             "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "~/.claude/hooks/claude-setup/council-gate.sh"}]},
                                {"hooks": [{"type": "command", "command": "my-own-stop-hook"}]}]},
-            "enabledPlugins": {"claude-seo@agricidaniel-claude-seo": True, "my-plugin@x": True}}))
+            "enabledPlugins": {"claude-seo@agricidaniel-claude-seo": True, "last30days@last30days-skill": True, "my-plugin@x": True}}))
         (cfg / "CLAUDE.md").write_text("old personal notes\n")
         (cfg / "skills" / "debug" / "SKILL.md").write_text("old copy\n")
         (cfg / "agents" / "mine.md").write_text("user agent\n")
@@ -308,6 +312,9 @@ class Installer(unittest.TestCase):
             stops = json.dumps(s["hooks"]["Stop"])
             self.assertNotIn("council-gate", stops); self.assertIn("orchestrate-gate.sh", stops); self.assertIn("my-own-stop-hook", stops)
             self.assertIs(s["enabledPlugins"]["cloudflare@claude-plugins-official"], False, "Cloudflare is per project")
+            self.assertIs(s["enabledPlugins"]["claude-seo@agricidaniel-claude-seo"], False, "SEO is per project")
+            self.assertIs(s["enabledPlugins"]["last30days@last30days-skill"], False, "a dropped plugin is switched off")
+            self.assertNotIn("mattpocock-skills@claude-plugins-official", s["enabledPlugins"], "never added if absent")
             self.assertIs(s["enabledPlugins"]["my-plugin@x"], True)
             self.assertTrue((cfg / "CLAUDE.md").is_symlink())
             self.assertEqual(len(list(cfg.glob("claude-setup-backups/*/.claude/CLAUDE.md"))), 1, "old CLAUDE.md is kept as a backup")
@@ -465,7 +472,10 @@ class EnablePlugins(unittest.TestCase):
             self.assertNotEqual(subprocess.run(["bash", script, "nope", d], capture_output=True).returncode, 0)
 
             for profile, plugin in (("motion", "gsap-skills@gsap-skills"),
-                                    ("cloudflare", "cloudflare@claude-plugins-official")):
+                                    ("cloudflare", "cloudflare@claude-plugins-official"),
+                                    ("seo", "claude-seo@agricidaniel-claude-seo"),
+                                    ("shopify", "shopify-ai-toolkit@claude-plugins-official"),
+                                    ("wordpress", "wordpress-official-agent-skills@wordpress-official-agent-skills")):
                 r = subprocess.run(["bash", script, profile, d], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertTrue(json.loads(local.read_text())["enabledPlugins"][plugin])

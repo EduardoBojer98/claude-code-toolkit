@@ -39,9 +39,9 @@ fires on background-task notifications.
 | Use case | Skill / plugin | Scope |
 |---|---|---|
 | Web build rules (WP, Shopify, Astro, React, a11y, perf, security) | web-dev-standards | global |
-| SEO / AEO / GEO, schema, sitemaps | claude-seo (`seo`, `seo-geo`) | global (~5.2k tok) |
-| WordPress | wordpress-official-agent-skills (`wordpress-router`) | global (~1.9k tok) |
-| Shopify | shopify-ai-toolkit (`shopify`) | global (~0.6k tok) |
+| SEO / AEO / GEO, schema, sitemaps | claude-seo (`seo`, `seo-geo`) | per project (`enable-plugins.sh seo`) |
+| WordPress | wordpress-official-agent-skills (`wordpress-router`) | per project (`enable-plugins.sh wordpress`) |
+| Shopify | shopify-ai-toolkit (`shopify`) | per project (`enable-plugins.sh shopify`) |
 | Cloudflare Workers/Wrangler | cloudflare plugin | per project (`enable-plugins.sh cloudflare`) |
 | New page / site design | hallmark | global |
 | Critique / polish / design system | impeccable (+5 agents) | global |
@@ -49,7 +49,7 @@ fires on background-task notifications.
 | Web platform APIs, CWV | modern-web-guidance | global |
 | Bugs | debug | global |
 | Copy, cold email, posts | humanizer | global |
-| Fresh research | last30days; researcher agent; deep-research | global |
+| Fresh research | researcher agent; deep-research | global |
 | Code review / lean code | ponytail (+ ponytail-review), /code-review | global |
 | Browser testing | built-in browser, playwright | global |
 | Office files | pdf / docx / xlsx / pptx (claude.ai) | global |
